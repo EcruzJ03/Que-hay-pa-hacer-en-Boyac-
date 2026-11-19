@@ -16,11 +16,15 @@ dist-ssr
 .nitro
 *.local
 .env
-.env.*
-
+*.env
+.env*
+*.sql
+.prettieringnore
+.prettierc
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
+.tanstack
 
 # Editor directories and files
 .vscode/*

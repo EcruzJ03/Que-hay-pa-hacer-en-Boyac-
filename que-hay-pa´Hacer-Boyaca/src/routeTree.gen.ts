@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ExplorarRouteImport } from './routes/explorar'
-import { Route as MisViajesRouteImport } from './routes/mis-viajes'
-import { Route as DestinosSlugRouteImport } from './routes/destinos.$slug'
+import { Route as EventosRouteImport } from './routes/eventos'
+import { Route as MiRutaRouteImport } from './routes/mi-ruta'
+import { Route as MiViajeRouteImport } from './routes/mi-viaje'
+import { Route as PerfilRouteImport } from './routes/perfil'
+import { Route as PlanearRouteImport } from './routes/planear'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -31,19 +33,29 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExplorarRoute = ExplorarRouteImport.update({
-  id: '/explorar',
-  path: '/explorar',
+const EventosRoute = EventosRouteImport.update({
+  id: '/eventos',
+  path: '/eventos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MisViajesRoute = MisViajesRouteImport.update({
-  id: '/mis-viajes',
-  path: '/mis-viajes',
+const MiRutaRoute = MiRutaRouteImport.update({
+  id: '/mi-ruta',
+  path: '/mi-ruta',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DestinosSlugRoute = DestinosSlugRouteImport.update({
-  id: '/destinos/$slug',
-  path: '/destinos/$slug',
+const MiViajeRoute = MiViajeRouteImport.update({
+  id: '/mi-viaje',
+  path: '/mi-viaje',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanearRoute = PlanearRouteImport.update({
+  id: '/planear',
+  path: '/planear',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -51,50 +63,75 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/explorar': typeof ExplorarRoute
-  '/mis-viajes': typeof MisViajesRoute
-  '/destinos/$slug': typeof DestinosSlugRoute
+  '/eventos': typeof EventosRoute
+  '/mi-ruta': typeof MiRutaRoute
+  '/mi-viaje': typeof MiViajeRoute
+  '/perfil': typeof PerfilRoute
+  '/planear': typeof PlanearRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/explorar': typeof ExplorarRoute
-  '/mis-viajes': typeof MisViajesRoute
-  '/destinos/$slug': typeof DestinosSlugRoute
+  '/eventos': typeof EventosRoute
+  '/mi-ruta': typeof MiRutaRoute
+  '/mi-viaje': typeof MiViajeRoute
+  '/perfil': typeof PerfilRoute
+  '/planear': typeof PlanearRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
-  '/explorar': typeof ExplorarRoute
-  '/mis-viajes': typeof MisViajesRoute
-  '/destinos/$slug': typeof DestinosSlugRoute
+  '/eventos': typeof EventosRoute
+  '/mi-ruta': typeof MiRutaRoute
+  '/mi-viaje': typeof MiViajeRoute
+  '/perfil': typeof PerfilRoute
+  '/planear': typeof PlanearRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/auth' | '/explorar' | '/mis-viajes' | '/destinos/$slug'
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/eventos'
+    | '/mi-ruta'
+    | '/mi-viaje'
+    | '/perfil'
+    | '/planear'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/auth' | '/explorar' | '/mis-viajes' | '/destinos/$slug'
+  to:
+    | '/'
+    | '/admin'
+    | '/auth'
+    | '/eventos'
+    | '/mi-ruta'
+    | '/mi-viaje'
+    | '/perfil'
+    | '/planear'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/auth'
-    | '/explorar'
-    | '/mis-viajes'
-    | '/destinos/$slug'
+    | '/eventos'
+    | '/mi-ruta'
+    | '/mi-viaje'
+    | '/perfil'
+    | '/planear'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
-  ExplorarRoute: typeof ExplorarRoute
-  MisViajesRoute: typeof MisViajesRoute
-  DestinosSlugRoute: typeof DestinosSlugRoute
+  EventosRoute: typeof EventosRoute
+  MiRutaRoute: typeof MiRutaRoute
+  MiViajeRoute: typeof MiViajeRoute
+  PerfilRoute: typeof PerfilRoute
+  PlanearRoute: typeof PlanearRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -120,25 +157,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/explorar': {
-      id: '/explorar'
-      path: '/explorar'
-      fullPath: '/explorar'
-      preLoaderRoute: typeof ExplorarRouteImport
+    '/eventos': {
+      id: '/eventos'
+      path: '/eventos'
+      fullPath: '/eventos'
+      preLoaderRoute: typeof EventosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mis-viajes': {
-      id: '/mis-viajes'
-      path: '/mis-viajes'
-      fullPath: '/mis-viajes'
-      preLoaderRoute: typeof MisViajesRouteImport
+    '/mi-ruta': {
+      id: '/mi-ruta'
+      path: '/mi-ruta'
+      fullPath: '/mi-ruta'
+      preLoaderRoute: typeof MiRutaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/destinos/$slug': {
-      id: '/destinos/$slug'
-      path: '/destinos/$slug'
-      fullPath: '/destinos/$slug'
-      preLoaderRoute: typeof DestinosSlugRouteImport
+    '/mi-viaje': {
+      id: '/mi-viaje'
+      path: '/mi-viaje'
+      fullPath: '/mi-viaje'
+      preLoaderRoute: typeof MiViajeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/planear': {
+      id: '/planear'
+      path: '/planear'
+      fullPath: '/planear'
+      preLoaderRoute: typeof PlanearRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -148,9 +199,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
-  ExplorarRoute: ExplorarRoute,
-  MisViajesRoute: MisViajesRoute,
-  DestinosSlugRoute: DestinosSlugRoute,
+  EventosRoute: EventosRoute,
+  MiRutaRoute: MiRutaRoute,
+  MiViajeRoute: MiViajeRoute,
+  PerfilRoute: PerfilRoute,
+  PlanearRoute: PlanearRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
