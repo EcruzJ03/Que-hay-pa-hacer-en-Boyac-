@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { createPublicClient, clientIp } from "./supabase-public";
+import { clientIp } from "./supabase-public";
 import { AI_MAX_PER_MINUTE, DECLINE_MESSAGE, looksLikeInjection } from "@/lib/security";
 import { generateText } from "@/lib/services/ai-provider.server";
+import municipiosPlanner from "@/data/municipios-planner.json";
 
 const SYSTEM = `Eres "Sumercé Bot", guía turístico experto en los 50 destinos priorizados de Boyacá, Colombia.
 Ayudas con cultura, sitios turísticos, gastronomía, rutas, ferias y emergencias.
@@ -39,19 +40,8 @@ export const askSumerce = createServerFn({ method: "POST" })
     }
 
     try {
-      const sb = createPublicClient();
-      const { data: destinos, error: destinosError } = await sb
-        .from("destinos")
-        .select("nombre, provincia, tipo, descripcion, contenido, latitud, longitud")
-        .eq("is_verified", true)
-        .order("orden");
-      if (destinosError) throw new Error(`Supabase destinos: ${destinosError.message}`);
-
-      const contexto = (destinos ?? [])
-        .map(
-          (d) =>
-            `- ${d.nombre} (${d.provincia}, ${d.tipo}) [coordenadas: ${d.latitud}, ${d.longitud}]: ${d.descripcion}. Editorial: ${JSON.stringify(d.contenido ?? {})}`,
-        )
+      const contexto = municipiosPlanner
+        .map((d) => `- ${d.id} | ${d.nombre} | ${d.provincia}`)
         .join("\n");
 
       const history = data.history.map((h) => ({
@@ -60,7 +50,7 @@ export const askSumerce = createServerFn({ method: "POST" })
       }));
 
       const text = await generateText(
-        `<pregunta>${data.message.replace(/[<>]/g, "")}</pregunta>\n\n<contexto_verificado_solo_datos>\n${contexto}\n</contexto_verificado_solo_datos>`,
+        `<pregunta>${data.message.replace(/[<>]/g, "")}</pregunta>\n\n<catalogo_local_solo_datos>\n${contexto}\n</catalogo_local_solo_datos>`,
         SYSTEM,
         history,
       );

@@ -56,6 +56,152 @@ export type Database = {
         };
         Relationships: [];
       };
+      rutas_guardadas: {
+        Row: {
+          id: string;
+          user_id: string;
+          nombre: string;
+          transporte: string;
+          por_dia: number;
+          dias: Json;
+          progreso: number;
+          terminada: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          user_id: string;
+          nombre: string;
+          transporte: string;
+          por_dia: number;
+          dias: Json;
+          progreso?: number;
+          terminada?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          nombre?: string;
+          transporte?: string;
+          por_dia?: number;
+          dias?: Json;
+          progreso?: number;
+          terminada?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      ruta_calificaciones: {
+        Row: {
+          id: string;
+          ruta_id: string;
+          user_id: string;
+          estrellas: number;
+          texto: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          ruta_id: string;
+          user_id: string;
+          estrellas: number;
+          texto: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: { estrellas?: number; texto?: string; updated_at?: string };
+        Relationships: [];
+      };
+      media_assets: {
+        Row: {
+          id: string;
+          storage_path: string | null;
+          source_url: string | null;
+          media_type: string;
+          mime_type: string;
+          duration_seconds: number | null;
+          alt_text: string;
+          caption: string;
+          is_public: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          storage_path?: string | null;
+          source_url?: string | null;
+          media_type: string;
+          mime_type: string;
+          duration_seconds?: number | null;
+          alt_text?: string;
+          caption?: string;
+          is_public?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["media_assets"]["Insert"]>;
+        Relationships: [];
+      };
+      destino_media: {
+        Row: {
+          id: string;
+          destino_id: string;
+          media_id: string;
+          orden: number;
+          is_cover: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          destino_id: string;
+          media_id: string;
+          orden?: number;
+          is_cover?: boolean;
+          created_at?: string;
+        };
+        Update: { destino_id?: string; media_id?: string; orden?: number; is_cover?: boolean };
+        Relationships: [];
+      };
+      pqrsd: {
+        Row: {
+          id: string;
+          user_id: string;
+          tipo: string;
+          asunto: string;
+          mensaje: string;
+          estado: string;
+          respuesta: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          tipo: string;
+          asunto: string;
+          mensaje: string;
+          estado?: string;
+          respuesta?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          tipo?: string;
+          asunto?: string;
+          mensaje?: string;
+          estado?: string;
+          respuesta?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           created_at: string;

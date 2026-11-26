@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleDollarSign,
   MapPin,
+  ExternalLink,
   Play,
   Utensils,
 } from "lucide-react";
@@ -28,6 +29,7 @@ export function DestinoDetails({
   const media = [destino.imagen_url, ...content.galeria].filter(
     (src, index, all): src is string => Boolean(src) && all.indexOf(src) === index,
   );
+  const linkedSiteNames = new Set(content.sitios_detalle?.map((sitio) => sitio.nombre));
   const currentMedia = media[mediaIndex] ?? "";
 
   return (
@@ -101,9 +103,32 @@ export function DestinoDetails({
               <InfoSection
                 icon={<MapPin />}
                 title="Sitios para conocer"
-                items={content.sitios}
+                items={content.sitios.filter((sitio) => !linkedSiteNames.has(sitio))}
                 empty="Sitios por publicar"
               />
+              {content.sitios_detalle && content.sitios_detalle.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  {content.sitios_detalle.map((sitio) => (
+                    <a
+                      key={sitio.id}
+                      href={`https://www.google.com/maps/search/?api=1&query=${sitio.latitud},${sitio.longitud}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-start justify-between gap-3 rounded-xl border bg-secondary/40 p-3 text-sm transition hover:bg-secondary"
+                    >
+                      <span>
+                        <strong className="font-medium text-foreground">{sitio.nombre}</strong>
+                        {sitio.descripcion && (
+                          <span className="mt-1 block text-muted-foreground">
+                            {sitio.descripcion}
+                          </span>
+                        )}
+                      </span>
+                      <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </Reveal>
             <Reveal>
               <InfoSection
@@ -164,6 +189,7 @@ function normalizeContent(raw: unknown): DestinoContenido {
     comidas: value.comidas ?? [],
     precios: value.precios ?? [],
     cercanos: value.cercanos ?? [],
+    sitios_detalle: value.sitios_detalle ?? [],
   };
 }
 function InfoSection({

@@ -33,6 +33,7 @@ import {
   type Transporte,
 } from "@/lib/planner";
 import { getPublicContent } from "@/lib/api/content.functions";
+import { saveRuta } from "@/lib/api/content.functions";
 import { planWithSumerce } from "@/lib/api/planner.functions";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme";
@@ -218,6 +219,19 @@ function Planner() {
       return;
     }
     escribirRutas(user.id, [ruta, ...leerRutas(user.id)]);
+    void saveRuta({
+      data: {
+        id: ruta.id,
+        nombre: ruta.nombre,
+        transporte: ruta.transporte,
+        porDia: ruta.porDia,
+        dias: ruta.dias,
+        progreso: ruta.progreso ?? 0,
+        terminada: ruta.terminada ?? false,
+      },
+    }).catch(() =>
+      toast.error("La ruta quedó localmente guardada; no se pudo sincronizar con Supabase."),
+    );
     toast.success("Ruta guardada en Mi viaje", {
       action: { label: "Ver", onClick: () => void navigate({ to: "/mi-viaje" }) },
     });

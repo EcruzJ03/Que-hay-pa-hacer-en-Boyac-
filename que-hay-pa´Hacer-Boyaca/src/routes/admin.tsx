@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import {
   BarChart3,
   CalendarCheck,
@@ -16,10 +16,13 @@ import {
 } from "lucide-react";
 import { AnimatedLeaf } from "@/components/brand/Leaf";
 import { Reveal } from "@/components/site/Reveal";
-import { getPublicContent } from "@/lib/api/content.functions";
+import { adminData, getPublicContent } from "@/lib/api/content.functions";
 import { PqrsdInbox } from "@/components/site/Pqrsd";
 import { ModuleSkeleton } from "@/components/site/ModuleSkeleton";
 import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
+import type { Destino, Slide } from "@/lib/api/content.functions";
+import { DestinoEditor, SlideEditor } from "@/components/site/AdminEditors";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -45,6 +48,12 @@ const contentQuery = queryOptions({
   queryFn: () => getPublicContent(),
 });
 
+const adminQuery = queryOptions({
+  queryKey: ["admin-data"],
+  queryFn: () => adminData(),
+  staleTime: 30_000,
+});
+
 const NAV = [
   { k: "resumen", l: "Resumen", Icon: LayoutDashboard },
   { k: "destinos", l: "Destinos", Icon: MapPin },
@@ -54,23 +63,32 @@ const NAV = [
   { k: "pqrsd", l: "PQRSD", Icon: Inbox },
 ] as const;
 
-const STATS = [
-  { l: "Destinos publicados", v: "0", d: "Fuente: Supabase" },
-  { l: "Usuarios registrados", v: "—", d: "Fuente pendiente" },
-  { l: "Rutas guardadas", v: "—", d: "Fuente pendiente" },
-  { l: "Consultas al bot", v: "—", d: "Fuente pendiente" },
-];
-
 const BARS = [0, 0, 0, 0, 0, 0, 0];
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function Admin() {
-  const { ready, isAdmin } = useAuth();
+  const { ready, isAdmin, session } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(contentQuery);
+  const protectedData = useQuery({ ...adminQuery, enabled: ready && isAdmin });
   const [tab, setTab] = useState<(typeof NAV)[number]["k"]>("resumen");
   const [q, setQ] = useState("");
+  const [editingDestino, setEditingDestino] = useState<Destino | null>(null);
+  const [editingSlide, setEditingSlide] = useState<Slide | null>(null);
+  const [creatingSlide, setCreatingSlide] = useState(false);
   const rows = data.destinos.filter((l) => l.nombre.toLowerCase().includes(q.toLowerCase()));
+  const admin = protectedData.data;
+  const stats = [
+    { l: "Destinos publicados", v: data.destinos.length, d: "Fuente: Supabase" },
+    { l: "Usuarios registrados", v: admin?.usuarios.length ?? "…", d: "Perfiles en Supabase" },
+    { l: "Rutas terminadas", v: admin?.rutas.length ?? "…", d: "Rutas existentes en Supabase" },
+    { l: "PQRSD recibidas", v: admin?.pqrsd.length ?? "…", d: "Solicitudes en Supabase" },
+  ];
+
+  const refreshContent = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["public-content"] });
+  };
 
   useEffect(() => {
     if (ready && !isAdmin) {
@@ -114,17 +132,11 @@ function Admin() {
         {tab === "resumen" && (
           <>
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-              {STATS.map((s, i) => (
+              {stats.map((s, i) => (
                 <Reveal key={s.l} delay={i * 0.06}>
                   <div className="rounded-3xl border bg-card p-5">
                     <p className="text-xs text-muted-foreground">{s.l}</p>
-                    <p className="mt-2 font-display text-4xl">
-                      {s.l === "Destinos publicados"
-                        ? data.destinos.length
-                        : s.l === "Consultas al bot"
-                          ? "—"
-                          : s.v}
-                    </p>
+                    <p className="mt-2 font-display text-4xl">{s.v}</p>
                     <p className="mt-1 text-xs text-primary">{s.d}</p>
                   </div>
                 </Reveal>
@@ -193,7 +205,11 @@ function Admin() {
                     <span className="hidden rounded-full bg-secondary px-3 py-1 text-xs sm:inline">
                       Publicado
                     </span>
-                    <button aria-label="Editar" className="rounded-full p-2 hover:bg-secondary">
+                    <button
+                      aria-label={`Editar ${l.nombre}`}
+                      className="rounded-full p-2 hover:bg-secondary"
+                      onClick={() => setEditingDestino(l)}
+                    >
                       <Pencil className="h-4 w-4" />
                     </button>
                   </li>
@@ -207,23 +223,36 @@ function Admin() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.slides.map((s, i) => (
               <Reveal key={s.id} delay={i * 0.06}>
-                {s.media_type === "video" ? (
-                  <video
-                    src={s.media_url}
-                    controls
-                    className="aspect-video w-full rounded-2xl object-cover"
-                  />
-                ) : (
-                  <img
-                    src={s.media_url}
-                    alt={s.titulo}
-                    className="aspect-video w-full rounded-2xl object-cover"
-                  />
-                )}
+                <div className="space-y-2 rounded-2xl border bg-card p-2">
+                  {s.media_type === "video" ? (
+                    <video
+                      src={s.media_url}
+                      controls
+                      loop
+                      muted
+                      className="aspect-video w-full rounded-xl object-cover"
+                    />
+                  ) : (
+                    <img
+                      src={s.media_url}
+                      alt={s.titulo}
+                      className="aspect-video w-full rounded-xl object-cover"
+                    />
+                  )}
+                  <div className="flex items-center justify-between gap-2 px-1 pb-1">
+                    <p className="truncate text-sm">{s.titulo}</p>
+                    <Button size="sm" variant="ghost" onClick={() => setEditingSlide(s)}>
+                      Editar
+                    </Button>
+                  </div>
+                </div>
               </Reveal>
             ))}
             <Reveal delay={0.3}>
-              <button className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm text-muted-foreground hover:bg-secondary">
+              <button
+                className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-sm text-muted-foreground hover:bg-secondary"
+                onClick={() => setCreatingSlide(true)}
+              >
                 <Upload className="h-5 w-5" /> Subir imagen o video
               </button>
             </Reveal>
@@ -238,7 +267,7 @@ function Admin() {
                   <tr>
                     {(tab === "usuarios"
                       ? ["Nombre", "Correo", "Rutas", "Rol"]
-                      : ["Usuario", "Destino", "Fecha", "Estado"]
+                      : ["Ruta", "Usuario", "Fecha", "Calificación"]
                     ).map((h) => (
                       <th key={h} className="p-4 font-normal">
                         {h}
@@ -247,19 +276,76 @@ function Admin() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  <tr>
-                    <td colSpan={4} className="p-8 text-center text-muted-foreground">
-                      Este módulo no muestra datos de demostración. La lectura protegida de{" "}
-                      {tab === "usuarios" ? "perfiles" : "reservas"} se conectará directamente a
-                      Supabase.
-                    </td>
-                  </tr>
+                  {protectedData.isLoading ? (
+                    <tr>
+                      <td colSpan={4} className="p-8 text-center text-muted-foreground">
+                        Cargando datos protegidos…
+                      </td>
+                    </tr>
+                  ) : tab === "usuarios" ? (
+                    (admin?.usuarios ?? []).map((u) => (
+                      <tr key={u.id}>
+                        <td className="p-4">{u.full_name ?? "Sin nombre"}</td>
+                        <td className="p-4">{u.email}</td>
+                        <td className="p-4">—</td>
+                        <td className="p-4">Usuario</td>
+                      </tr>
+                    ))
+                  ) : (
+                    (admin?.rutas ?? []).map((r) => (
+                      <tr key={r.id}>
+                        <td className="p-4">{r.nombre}</td>
+                        <td className="p-4">{r.user_id.slice(0, 8)}</td>
+                        <td className="p-4">
+                          {new Date(r.updated_at).toLocaleDateString("es-CO")}
+                        </td>
+                        <td className="p-4">
+                          {r.calificacion ? `${r.calificacion.estrellas}/5` : "Sin calificar"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                  {!protectedData.isLoading &&
+                    ((tab === "usuarios" && !admin?.usuarios.length) ||
+                      (tab === "reservas" && !admin?.rutas.length)) && (
+                      <tr>
+                        <td colSpan={4} className="p-8 text-center text-muted-foreground">
+                          No hay registros en Supabase.
+                        </td>
+                      </tr>
+                    )}
                 </tbody>
               </table>
             </div>
           </Reveal>
         )}
       </div>
+      {editingDestino && (
+        <DestinoEditor
+          destino={editingDestino}
+          session={session}
+          onClose={() => setEditingDestino(null)}
+          onSaved={async () => {
+            setEditingDestino(null);
+            await refreshContent();
+          }}
+        />
+      )}
+      {(editingSlide || creatingSlide) && (
+        <SlideEditor
+          slide={editingSlide}
+          session={session}
+          onClose={() => {
+            setEditingSlide(null);
+            setCreatingSlide(false);
+          }}
+          onSaved={async () => {
+            setEditingSlide(null);
+            setCreatingSlide(false);
+            await refreshContent();
+          }}
+        />
+      )}
     </div>
   );
 }

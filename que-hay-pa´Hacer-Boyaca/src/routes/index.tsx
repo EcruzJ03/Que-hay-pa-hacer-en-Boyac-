@@ -9,6 +9,7 @@ import { DestinoDetails } from "@/components/site/DestinoDetails";
 import { openSumerce } from "@/components/site/sumerce-bot-events";
 import { Reveal } from "@/components/site/Reveal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 const contentQuery = queryOptions({
   queryKey: ["public-content"],
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "¿Qué hay pa' hacer en Boyacá?" },
       {
         property: "og:description",
-        content: "Descubra los 50 destinos que no se puede perder en Boyacá.",
+        content: "Descubra los destinos mas maravillosos que no se puede perder en Boyacá.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -129,15 +130,16 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 function Explorer({ destinos }: { destinos: Destino[] }) {
   const [tipo, setTipo] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const list = useMemo(
     () => (tipo ? destinos.filter((d) => d.tipo === tipo) : destinos),
     [destinos, tipo],
   );
-  const selectedDestino = destinos.find((destino) => destino.id === sel) ?? null;
+  const selectedDestino = destinos.find((destino) => destino.id === detailsId) ?? null;
 
   return (
     <section id="explorar" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-24">
-      <SectionTitle kicker="Descubra por interés" title="Explore los 50 destinos" />
+      <SectionTitle kicker="Descubra por interés" title="Explore y descubra" />
       <Reveal className="mb-6 flex gap-2 overflow-x-auto pb-2">
         <Chip
           active={tipo === null}
@@ -158,8 +160,16 @@ function Explorer({ destinos }: { destinos: Destino[] }) {
         <div className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
           {list.map((d, i) => (
             <Reveal key={d.id} delay={Math.min(i, 8) * 0.04}>
-              <button
+              <div
+                role="button"
+                tabIndex={0}
                 onClick={() => setSel(d.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSel(d.id);
+                  }
+                }}
                 className={`flex w-full gap-4 rounded-2xl border bg-card p-3 text-left transition hover:shadow-soft ${sel === d.id ? "ring-2 ring-primary" : ""}`}
               >
                 {d.imagen_url ? (
@@ -174,12 +184,25 @@ function Explorer({ destinos }: { destinos: Destino[] }) {
                 ) : (
                   <Skeleton className="h-20 w-24 shrink-0 rounded-xl" />
                 )}
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground">{d.provincia}</p>
                   <h3 className="truncate text-xl">{d.nombre}</h3>
                   <p className="line-clamp-2 text-sm text-muted-foreground">{d.descripcion}</p>
                 </div>
-              </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="mt-auto shrink-0 self-end"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSel(d.id);
+                    setDetailsId(d.id);
+                  }}
+                >
+                  Detalles
+                </Button>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -187,7 +210,7 @@ function Explorer({ destinos }: { destinos: Destino[] }) {
           <DestinosMap destinos={list} selectedId={sel} onSelect={setSel} />
         </div>
       </div>
-      <DestinoDetails destino={selectedDestino} onClose={() => setSel(null)} />
+      <DestinoDetails destino={selectedDestino} onClose={() => setDetailsId(null)} />
     </section>
   );
 }
@@ -289,7 +312,7 @@ function Invite() {
             Guarde, agende y <span className="font-accent text-ochre">viaje.</span>
           </h2>
           <p className="mt-2 max-w-md text-sm opacity-80">
-            Cree su cuenta para agendar viajes, rutas y vuelos a cualquiera de los 50 destinos.
+            Cree su cuenta para agendar viajes, rutas y vuelos a cualquiera de los destinos.
           </p>
         </div>
         <Link

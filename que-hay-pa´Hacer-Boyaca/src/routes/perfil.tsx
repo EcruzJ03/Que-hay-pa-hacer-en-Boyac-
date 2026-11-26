@@ -3,8 +3,6 @@ import { Camera, Save, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
-import { ReviewForm } from "@/components/site/ReviewForm";
-import { PqrsdForm } from "@/components/site/Pqrsd";
 import { useAuth } from "@/lib/auth-context";
 import { profileKey, useLocalData, type Profile } from "@/lib/ui-community";
 import { UserNavigation } from "@/components/site/UserNavigation";
@@ -88,10 +86,13 @@ function ProfileContent({ id, name, email }: { id: string; name: string; email: 
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    if (
-                      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-                      file.size > 2 * 1024 * 1024
-                    ) {
+                    const extension = file.name.toLowerCase().split(".").pop();
+                    const validExtension =
+                      (file.type === "image/jpeg" &&
+                        (extension === "jpg" || extension === "jpeg")) ||
+                      (file.type === "image/png" && extension === "png") ||
+                      (file.type === "image/webp" && extension === "webp");
+                    if (!validExtension || file.size > 2 * 1024 * 1024) {
                       toast.error("Elija una imagen JPG, PNG o WebP de hasta 2 MB");
                       return;
                     }
@@ -140,14 +141,6 @@ function ProfileContent({ id, name, email }: { id: string; name: string; email: 
               Guardar perfil
             </Button>
           </form>
-          <h2 id="resenas" className="mt-10 mb-4 scroll-mt-24 text-2xl">
-            ¿Cómo fue nuestro servicio?
-          </h2>
-          <ReviewForm target="servicio" />
-        </Reveal>
-        <Reveal delay={0.1}>
-          <h2 className="mb-6 text-3xl">PQRSD</h2>
-          <PqrsdForm />
         </Reveal>
       </div>
     </div>

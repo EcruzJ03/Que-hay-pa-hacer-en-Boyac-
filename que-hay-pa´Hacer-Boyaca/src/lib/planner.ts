@@ -48,6 +48,9 @@ export type RutaGuardada = {
   transporte: Transporte;
   porDia: number;
   dias: string[][];
+  /** Índice del último destino alcanzado. Las rutas antiguas comienzan en cero. */
+  progreso?: number;
+  terminada?: boolean;
 };
 
 export function manualPlan(
@@ -90,5 +93,7 @@ export function planARuta(p: Plan): RutaGuardada {
     transporte: p.transporte,
     porDia: p.porDia,
     dias: p.days.map((d) => d.map((l) => l.id)),
+    progreso: 0,
+    terminada: false,
   };
 }

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Bookmark, Bus, Car, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Bookmark, Bus, Car, MapPin, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
@@ -9,6 +9,7 @@ import { LeafletMap } from "@/components/site/LeafletMap";
 import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/lib/auth-context";
 import { getPublicContent } from "@/lib/api/content.functions";
+import { saveRuta } from "@/lib/api/content.functions";
 import { destinoToLugar } from "@/lib/catalog";
 import {
   manualPlan,
@@ -61,6 +62,7 @@ function ManualPlanner() {
 
   const plan = manualPlan(ids, transport, perDay, name, catalog);
   const chosen = plan.days.flat();
+  const selectedPlace = selected ? catalog.find((l) => l.id === selected) : undefined;
 
   const pool = query
     .normalize("NFD")
@@ -95,6 +97,17 @@ function ManualPlanner() {
       return;
     }
     escribirRutas(user.id, [ruta, ...leerRutas(user.id)]);
+    void saveRuta({
+      data: {
+        id: ruta.id,
+        nombre: ruta.nombre,
+        transporte: ruta.transporte,
+        porDia: ruta.porDia,
+        dias: ruta.dias,
+        progreso: ruta.progreso ?? 0,
+        terminada: ruta.terminada ?? false,
+      },
+    }).catch(() => toast.error("La ruta quedó localmente guardada; no se pudo sincronizar con Supabase."));
     toast.success("Ruta guardada");
     void navigate({ to: "/mi-viaje" });
   };
@@ -135,6 +148,14 @@ function ManualPlanner() {
                     <h2 className="truncate text-xl">{l.nombre}</h2>
                     <p className="truncate text-xs text-muted-foreground">{l.subtitulo}</p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelected(l.id)}
+                    aria-label={`Ver detalles de ${l.nombre}`}
+                  >
+                    Ver detalles
+                  </Button>
                   <Button
                     variant="outline"
                     size="icon-sm"
@@ -253,6 +274,40 @@ function ManualPlanner() {
                 </div>
               ))}
             </div>
+
+            {selectedPlace && (
+              <section className="mt-5 rounded-2xl border bg-secondary/50 p-4" aria-live="polite">
+                <div className="flex items-start gap-3">
+                  <img
+                    src={selectedPlace.img}
+                    alt={selectedPlace.nombre}
+                    className="h-20 w-24 shrink-0 rounded-xl object-cover"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs uppercase tracking-wider text-terracota">
+                      Detalles del municipio
+                    </p>
+                    <h2 className="mt-1 text-2xl">{selectedPlace.nombre}</h2>
+                    <p className="text-sm text-muted-foreground">{selectedPlace.subtitulo}</p>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">{selectedPlace.descripcion}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {selectedPlace.tags.map((tag) => (
+                    <span key={tag} className="rounded-full border bg-card px-2.5 py-1 text-xs">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+                <Button
+                  className="mt-4"
+                  variant="outline"
+                  onClick={() => setSelected(selectedPlace.id)}
+                >
+                  <MapPin className="h-4 w-4" /> Ver en el mapa
+                </Button>
+              </section>
+            )}
 
             <div className="mt-4 flex flex-wrap items-center gap-4">
               <Button disabled={!ids.length || !name.trim()} onClick={save}>

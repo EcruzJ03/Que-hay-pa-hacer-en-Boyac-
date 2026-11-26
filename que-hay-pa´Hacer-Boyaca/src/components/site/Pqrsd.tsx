@@ -1,40 +1,58 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
-import { COMMUNITY_TICKETS, useLocalData, type Ticket } from "@/lib/ui-community";
+import {
+  adminPqrsd,
+  adminUpdatePqrsd,
+  createPqrsd,
+  myPqrsd,
+  type PqrsdTicket,
+} from "@/lib/api/content.functions";
+
+type AdminTicket = PqrsdTicket & { author?: string | null; email?: string | null };
+const statuses = ["Recibida", "En revisión", "Respondida"] as const;
+const requestTypes = ["Petición", "Queja", "Reclamo", "Sugerencia", "Denuncia"] as const;
 
 export function PqrsdForm() {
   const { user } = useAuth();
-  const [tickets, save] = useLocalData<Ticket[]>(COMMUNITY_TICKETS, []);
-  const [type, setType] = useState("Petición");
+  const [tickets, setTickets] = useState<PqrsdTicket[]>([]);
+  const [type, setType] = useState<(typeof requestTypes)[number]>("Petición");
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    void myPqrsd()
+      .then(setTickets)
+      .catch(() => toast.error("No se pudieron cargar sus PQRSD"))
+      .finally(() => setLoading(false));
+  }, [user]);
 
   if (!user) return null;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !text.trim()) return;
-    const ticket: Ticket = {
-      id: crypto.randomUUID(),
-      userId: user.id,
-      author: user.name,
-      email: user.email,
-      type,
-      subject: subject.trim(),
-      text: text.trim(),
-      created: new Date().toISOString(),
-      status: "Recibida",
-      reply: "",
-    };
-    save([ticket, ...tickets]);
-    setSubject("");
-    setText("");
-    toast.success("PQRSD radicada", {
-      description: `Radicado ${ticket.id.slice(0, 8).toUpperCase()}`,
-    });
+    setSaving(true);
+    try {
+      const ticket = await createPqrsd({
+        data: { type, subject: subject.trim(), message: text.trim() },
+      });
+      setTickets((current) => [ticket, ...current]);
+      setSubject("");
+      setText("");
+      toast.success("PQRSD radicada", {
+        description: `Radicado ${ticket.id.slice(0, 8).toUpperCase()}`,
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo radicar la PQRSD");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -44,15 +62,14 @@ export function PqrsdForm() {
           Tipo de solicitud
           <select
             value={type}
-            onChange={(e) => setType(e.target.value)}
+            onChange={(e) => setType(e.target.value as (typeof requestTypes)[number])}
             className="mt-2 w-full rounded-lg border bg-background p-3"
           >
-            {["Petición", "Queja", "Reclamo", "Sugerencia", "Denuncia"].map((t) => (
+            {requestTypes.map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
         </label>
-
         <label className="block text-sm">
           Asunto
           <input
@@ -63,7 +80,6 @@ export function PqrsdForm() {
             className="mt-2 w-full rounded-lg border bg-background p-3"
           />
         </label>
-
         <label className="block text-sm">
           Mensaje
           <textarea
@@ -75,46 +91,59 @@ export function PqrsdForm() {
             className="mt-2 w-full rounded-lg border bg-background p-3"
           />
         </label>
-
-        <Button>
+        <Button disabled={saving}>
           <Send />
-          Enviar PQRSD
+          {saving ? "Enviando…" : "Enviar PQRSD"}
         </Button>
       </form>
-
-      <div className="divide-y">
-        {tickets
-          .filter((t) => t.userId === user.id)
-          .map((t) => (
-            <article key={t.id} className="space-y-2 py-4">
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Cargando solicitudes…</p>
+      ) : (
+        <div className="divide-y">
+          {tickets.map((ticket) => (
+            <article key={ticket.id} className="space-y-2 py-4">
               <p className="text-xs text-primary">
-                {t.id.slice(0, 8).toUpperCase()} · {t.status}
+                {ticket.id.slice(0, 8).toUpperCase()} · {ticket.estado}
               </p>
-              <h3 className="break-words text-xl">{t.subject}</h3>
-              <p className="whitespace-pre-wrap break-words text-sm">{t.text}</p>
-              {t.reply && (
+              <h3 className="break-words text-xl">{ticket.asunto}</h3>
+              <p className="whitespace-pre-wrap break-words text-sm">{ticket.mensaje}</p>
+              {ticket.respuesta && (
                 <p className="whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm">
-                  Respuesta: {t.reply}
+                  Respuesta: {ticket.respuesta}
                 </p>
               )}
             </article>
           ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
 
 export function PqrsdInbox() {
-  const [tickets, save] = useLocalData<Ticket[]>(COMMUNITY_TICKETS, []);
+  const [tickets, setTickets] = useState<AdminTicket[]>([]);
   const [filter, setFilter] = useState("Todas");
   const [selected, setSelected] = useState<string | null>(null);
   const [reply, setReply] = useState("");
+  const ticket = tickets.find((item) => item.id === selected);
 
-  const ticket = tickets.find((t) => t.id === selected);
+  const reload = () =>
+    adminPqrsd()
+      .then(setTickets)
+      .catch(() => toast.error("No se pudieron cargar las PQRSD"));
+  useEffect(() => {
+    void reload();
+  }, []);
 
-  const update = (status: Ticket["status"], response: string) => {
-    save(tickets.map((t) => (t.id === selected ? { ...t, status, reply: response } : t)));
-    toast.success("Solicitud actualizada");
+  const update = async (estado: (typeof statuses)[number], respuesta: string) => {
+    if (!ticket) return;
+    try {
+      await adminUpdatePqrsd({ data: { id: ticket.id, estado, respuesta } });
+      await reload();
+      toast.success("Solicitud actualizada");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo actualizar");
+    }
   };
 
   return (
@@ -126,49 +155,50 @@ export function PqrsdInbox() {
           onChange={(e) => setFilter(e.target.value)}
           className="rounded-lg border bg-card p-2 text-sm"
         >
-          {["Todas", "Recibida", "En revisión", "Respondida"].map((s) => (
-            <option key={s}>{s}</option>
+          {["Todas", ...statuses].map((status) => (
+            <option key={status}>{status}</option>
           ))}
         </select>
         <span className="text-sm text-muted-foreground">{tickets.length} solicitudes</span>
       </div>
-
-      {tickets.length === 0 && (
+      {tickets.length === 0 ? (
         <p className="py-8 text-muted-foreground">No hay solicitudes recibidas.</p>
-      )}
-
-      <div className="divide-y">
-        {tickets
-          .filter((t) => filter === "Todas" || t.status === filter)
-          .map((t) => (
-            <Button
-              key={t.id}
-              variant="ghost"
-              onClick={() => {
-                setSelected(t.id);
-                setReply(t.reply);
-              }}
-              className="h-auto w-full justify-between whitespace-normal py-4 text-left"
-            >
-              <span className="min-w-0">
-                <span className="block text-xs text-muted-foreground">
-                  {t.type} · {t.author} · {t.id.slice(0, 8).toUpperCase()}
+      ) : (
+        <div className="divide-y">
+          {tickets
+            .filter((item) => filter === "Todas" || item.estado === filter)
+            .map((item) => (
+              <Button
+                key={item.id}
+                variant="ghost"
+                onClick={() => {
+                  setSelected(item.id);
+                  setReply(item.respuesta ?? "");
+                }}
+                className="h-auto w-full justify-between whitespace-normal py-4 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block text-xs text-muted-foreground">
+                    {item.tipo} · {item.author ?? "Usuario"} · {item.id.slice(0, 8).toUpperCase()}
+                  </span>
+                  <span className="block break-words font-display text-xl">{item.asunto}</span>
                 </span>
-                <span className="block break-words font-display text-xl">{t.subject}</span>
-              </span>
-              <span className="shrink-0 text-xs text-primary">{t.status}</span>
-            </Button>
-          ))}
-      </div>
-
+                <span className="shrink-0 text-xs text-primary">{item.estado}</span>
+              </Button>
+            ))}
+        </div>
+      )}
       {ticket && (
         <section className="space-y-4 border-t pt-6">
-          <h2 className="break-words text-2xl">{ticket.subject}</h2>
+          <h2 className="break-words text-2xl">{ticket.asunto}</h2>
           <p className="text-sm text-muted-foreground">
-            {ticket.email} · {new Date(ticket.created).toLocaleDateString("es-CO")}
+            {ticket.email} · {new Date(ticket.created_at).toLocaleDateString("es-CO")}
           </p>
-          <p className="whitespace-pre-wrap break-words">{ticket.text}</p>
-          <Button variant="outline" onClick={() => update("En revisión", ticket.reply)}>
+          <p className="whitespace-pre-wrap break-words">{ticket.mensaje}</p>
+          <Button
+            variant="outline"
+            onClick={() => void update("En revisión", ticket.respuesta ?? "")}
+          >
             Marcar en revisión
           </Button>
           <label className="block text-sm">
@@ -181,7 +211,7 @@ export function PqrsdInbox() {
               className="mt-2 w-full rounded-lg border bg-card p-3"
             />
           </label>
-          <Button disabled={!reply.trim()} onClick={() => update("Respondida", reply.trim())}>
+          <Button disabled={!reply.trim()} onClick={() => void update("Respondida", reply.trim())}>
             <Send />
             Enviar respuesta
           </Button>
