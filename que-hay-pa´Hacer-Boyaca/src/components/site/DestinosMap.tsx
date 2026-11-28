@@ -3,6 +3,9 @@ import type { Destino } from "@/lib/api/content.functions";
 import { LeafletMap } from "./LeafletMap";
 import { useTheme } from "@/lib/theme";
 
+/* MAPA EN OPEN STREE MAP, SE USA PARA PLANEO CON IA Y PLANEO MANUAL Y MAPEA LOS SITIOS INCLUIDOS EN BASE DE DATOS
+INTERACTUA SEGUN EL PUEBLO SELECCIONADO.
+*/
 export function DestinosMap({
   destinos,
   selectedId,

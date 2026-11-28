@@ -1,7 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Bookmark, MapPinned, Star, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+// CONFIGURA LA NAVEGACION DEL USUARIO.
 
+/* BOTTONES DE NAVEGACION PARA EL PANEL DE USUARIO 
+
+*/
 export function UserNavigation({ active }: { active: "routes" | "profile" }) {
   return (
     <nav aria-label="Mi cuenta" className="mt-6 flex flex-wrap gap-2 border-b pb-4">

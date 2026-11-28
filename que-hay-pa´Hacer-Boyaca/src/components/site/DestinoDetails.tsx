@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { CatalogCover } from "./CatalogCover";
 import { Reveal } from "./Reveal";
 import type { Destino, DestinoContenido } from "@/lib/api/content.functions";
+// TARGETA QUE MUESTRA LOS DETALLES DE LOS PUEBLOS, SE OBSERVAN DETALLES COMO SITIOS TURISTICOS COMIDAS TIPICAS ENTRE OTROS
 
 export function DestinoDetails({
   destino,

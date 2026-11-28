@@ -6,13 +6,14 @@ type CatalogCoverProps = {
   title: string;
   subtitle: string;
 };
-
+/*CATALOGO COVER */
 export function CatalogCover({ src, title, subtitle }: CatalogCoverProps) {
   const [loaded, setLoaded] = useState(false);
 
   return (
     <div className="relative min-h-72 overflow-hidden bg-muted sm:min-h-96">
       {!loaded && <Skeleton className="absolute inset-0 h-full w-full rounded-none" />}
+      //PANTALLA ESQUELETO PARA ANIMACION Y CONFIGURACION DE LA IMAGEN.
       <img
         src={src}
         alt={title}

@@ -5,13 +5,15 @@ import { askSumerce } from "@/lib/api/ai.functions";
 import { AnimatedLeaf } from "@/components/brand/Leaf";
 import { Button } from "@/components/ui/button";
 
+/*BOOT DE IA PARA PLANEAR RUTAS RAPIDAMENTE CON UN PROMPT MANEJA MULTIPLES MODELOS DE IA MEDIANTE GEMINI
+ */
 type Msg = { role: "user" | "assistant"; content: string };
 
 export const OPEN_BOT_EVENT = "sumerce:open";
 export function openSumerce(prompt?: string) {
   window.dispatchEvent(new CustomEvent<string | undefined>(OPEN_BOT_EVENT, { detail: prompt }));
 }
-
+// FUNSION Y ANIMACION DE PENSAR
 export function Thinking() {
   return (
     <div className="flex items-center gap-3 text-sm text-muted-foreground" role="status">
@@ -20,7 +22,7 @@ export function Thinking() {
     </div>
   );
 }
-
+//LO QUE VE EL USUARIO AL ABRIRLO
 export function SumerceBot() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([
@@ -35,7 +37,7 @@ export function SumerceBot() {
   const end = useRef<HTMLDivElement>(null);
   const msgsRef = useRef(msgs);
   msgsRef.current = msgs;
-
+  //CONTROL DE PROMPTS POR CADENA DE TEXTO:String.
   const send = async (raw: string) => {
     const message = raw.trim();
     if (message.length < 3 || message.length > 500 || busy) return;
@@ -57,7 +59,7 @@ export function SumerceBot() {
   };
   const sendRef = useRef(send);
   sendRef.current = send;
-
+  //effectos
   useEffect(() => {
     const h = (e: Event) => {
       setOpen(true);

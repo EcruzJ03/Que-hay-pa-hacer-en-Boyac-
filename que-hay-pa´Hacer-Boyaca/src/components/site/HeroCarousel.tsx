@@ -3,16 +3,16 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { Slide } from "@/lib/api/content.functions";
 import { Button } from "@/components/ui/button";
-
+//DURACION ESTIMADA
 const DURATION = 7000;
 const BOYACA_SIGN_DELAY = 5000;
-
+//TARGETAS Y ANIMACIONES DE LAS IMAGENES
 export function HeroCarousel({ slides }: { slides: Slide[] }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [showBoyacaSign, setShowBoyacaSign] = useState(false);
   const n = slides.length;
-
+  //EFFECTOS ESPECIALES PARA DURACION
   useEffect(() => {
     if (n < 2 || paused) return;
     const t = window.setTimeout(() => setI((v) => (v + 1) % n), DURATION);

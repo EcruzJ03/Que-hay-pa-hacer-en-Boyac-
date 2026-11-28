@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { myRutas, saveRutaReview, type CalificacionRuta } from "@/lib/api/content.functions";
 import { COMMUNITY_REVIEWS, useLocalData, validReview, type Review } from "@/lib/ui-community";
-
+// MODULO PARA VER Y AGREGAR RESEÑAS EN CUALQUIER PANEL SOBRE UNA RUTA GUARDADA.
+//INSERTAR
 export function ReviewForm({ target }: { target: string }) {
   const { user } = useAuth();
   const [reviews, save] = useLocalData<Review[]>(COMMUNITY_REVIEWS, []);
@@ -13,9 +14,9 @@ export function ReviewForm({ target }: { target: string }) {
   const [stars, setStars] = useState(0);
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
-
+  //NO USUARIO NO SE ERRADICA
   if (!user) return null;
-
+  // SOLO REVIEWS VALIDAS
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!validReview(stars, text)) return;
@@ -34,7 +35,7 @@ export function ReviewForm({ target }: { target: string }) {
     setEditing(false);
     toast.success("Reseña guardada");
   };
-
+  //EDITAR TUS PROPIAS REVIEWS
   if (own && !editing) {
     return (
       <div className="space-y-2 border-t pt-4">
@@ -61,7 +62,7 @@ export function ReviewForm({ target }: { target: string }) {
       </div>
     );
   }
-
+  //PUBLICAR RESEÑAS.....
   return (
     <form onSubmit={submit} className="space-y-3 border-t pt-4">
       <div className="flex gap-1" role="group" aria-label="Calificación">
@@ -103,7 +104,7 @@ export function ReviewForm({ target }: { target: string }) {
     </form>
   );
 }
-
+//EXPORTA LA FUNCION Y VALIDA GUARDADO
 export function RutaReviewForm({ routeId }: { routeId: string }) {
   const { user } = useAuth();
   const [own, setOwn] = useState<CalificacionRuta | null>(null);

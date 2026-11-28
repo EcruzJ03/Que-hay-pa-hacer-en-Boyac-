@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Cookie, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+/*SECCION DE COOKIES PERSONALIZADA PARA LA PAGINA, SOLO SE MUESTRA AL INICIO
 
+*/
 const CONSENT_KEY = "boyaca-cookie-consent";
 
 type Consent = "accepted" | "essential" | null;
@@ -20,7 +22,7 @@ export function CookieNotice() {
     window.localStorage.setItem(CONSENT_KEY, value);
     setConsent(value);
   };
-
+  //ANIMACION Y SALIDA DE LA VENTANA EMERGENTE
   if (!ready || consent) return null;
 
   return (

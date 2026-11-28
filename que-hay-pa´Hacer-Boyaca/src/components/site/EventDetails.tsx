@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Reveal } from "./Reveal";
 import { cop, dateLabel, type TownEvent } from "@/lib/events";
 
+// DETALLES DE LOS EVENTOS REALIZADOS EN LOS PUEBLOS, EXTRAE LA INFO DESDE BASE DE DATOS.
 export function EventDetails({ event, onClose }: { event: TownEvent | null; onClose: () => void }) {
   const [kind, setKind] = useState("Todas");
   const [mediaIndex, setMediaIndex] = useState(0);

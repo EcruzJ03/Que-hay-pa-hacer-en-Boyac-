@@ -19,6 +19,9 @@ import {
   type Slide,
 } from "@/lib/api/content.functions";
 
+/* ARCHIVO QUE PERMITE QUE LOS ADMIN EDITEN, PUEDEN EDITAR LA MULTIMEDIA DE TODO EL SISTEMA INCLUYE CARRUSEL DEL HEADER PORTADAS DE LOS DESTINOS Y SU MULTIMEDIA CORRESPONDIENTE PARA VLOS DETALLES APARTE DE MODIFICAR INFORMACION*/
+
+//ACCES TOKEN
 type SessionTokens = { accessToken: string; refreshToken: string };
 type UploadPayload = {
   fileName: string;
@@ -26,7 +29,7 @@ type UploadPayload = {
   base64: string;
   durationSeconds: number | null;
 };
-
+//ARCHIVOS EN BASE 64
 function fileAsBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -38,7 +41,7 @@ function fileAsBase64(file: File) {
     reader.readAsDataURL(file);
   });
 }
-
+// ARCHIVOS DE VIDEOS DE MAXIMO 10 SEGUNDOS.
 function videoDuration(file: File) {
   return new Promise<number>((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -55,22 +58,22 @@ function videoDuration(file: File) {
     video.src = url;
   });
 }
-
+// SINCRONIZACION EN TIEMPO REAL DESDE LA BASE DE DATOS
 async function validateUpload(file: File): Promise<UploadPayload> {
   const allowed = ["image/png", "image/jpeg", "image/webp", "video/mp4", "video/webm"] as const;
   if (!allowed.includes(file.type as (typeof allowed)[number])) {
-    throw new Error("Formato no permitido. Use PNG, JPG, WebP, MP4 o WebM.");
+    throw new Error("Formato no permitido. Use PNG, JPG, WebP, MP4 o WebM."); //rechaza formatos agenos al exigido
   }
   const isVideo = file.type.startsWith("video/");
   const max = isVideo ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
   if (file.size > max) {
     throw new Error(
       isVideo ? "El video debe pesar máximo 25 MB" : "La imagen debe pesar máximo 8 MB",
-    );
+    ); //PESO MAXIMO PERMITIDO PARA IMAGEN/VIDEO
   }
   const durationSeconds = isVideo ? await videoDuration(file) : null;
   if (durationSeconds !== null && (!Number.isFinite(durationSeconds) || durationSeconds > 10)) {
-    throw new Error("El reel debe durar máximo 10 segundos");
+    throw new Error("El reel debe durar máximo 10 segundos"); //EXEPCION QUE SE LANZA CUANDO EL VIDEO PASA LOS 10 SEGUNDOS
   }
   return {
     fileName: file.name,
@@ -79,11 +82,11 @@ async function validateUpload(file: File): Promise<UploadPayload> {
     durationSeconds,
   };
 }
-
+//FIN DE LA SECCION
 function tokens(session: SessionTokens | null) {
   if (!session) throw new Error("La sesión administrativa expiró");
   return session;
-}
+} //LA SECCION EXPIRA
 
 function Field({
   label,
@@ -115,7 +118,7 @@ function Field({
     </label>
   );
 }
-
+// EDITAR DESTINOS
 export function DestinoEditor({
   destino,
   session,
@@ -176,7 +179,7 @@ export function DestinoEditor({
       setSaving(false);
     }
   };
-
+  // HTML Y IU.
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92svh] overflow-y-auto">

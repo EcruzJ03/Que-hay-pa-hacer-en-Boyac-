@@ -9,17 +9,19 @@ import {
   formatWait,
   registerFailure,
 } from "@/lib/security";
-
+/*
+ARCHIVO QUE GESTIONA LA UATENTICACION DE USUARIO EN EL SISTEMA.
+*/
 const credentials = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   password: z.string().min(8).max(128),
 });
-
+//INICIO DE SECCION.....
 type SignInResult =
   { ok: true; accessToken: string; refreshToken: string } | { ok: false; message: string };
 
 export type AuthenticatedUser = { id: string; email: string; name: string; isAdmin: boolean };
-
+//ratelimit para no saturacion de peticiones.
 export const signInLimited = createServerFn({ method: "POST" })
   .validator((input: unknown) => credentials.parse(input))
   .handler(async ({ data }): Promise<SignInResult> => {
@@ -35,7 +37,7 @@ export const signInLimited = createServerFn({ method: "POST" })
         message: `Demasiados intentos. Intente de nuevo en ${formatWait(lock.retryAfterMs)}.`,
       };
     }
-
+    //CREACION DE UN NUEVO PERFIL DE USUARIO...
     const sb = createPublicClient();
     const { data: auth, error } = await sb.auth.signInWithPassword(data);
     if (error || !auth.session) {
@@ -64,7 +66,7 @@ const signupInput = credentials.extend({
   fullName: z.string().trim().min(2).max(120),
   redirectTo: z.string().url().max(300),
 });
-
+// RATE LIMIT PARA LA IP QUE LO INTENTE DEMACIADO...
 export const signUpLimited = createServerFn({ method: "POST" })
   .validator((input: unknown) => signupInput.parse(input))
   .handler(async ({ data }): Promise<{ ok: boolean; message: string }> => {

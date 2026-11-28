@@ -10,7 +10,8 @@ import {
   myPqrsd,
   type PqrsdTicket,
 } from "@/lib/api/content.functions";
-
+/*MODULO DE PETICIONES QUEJAS RECLAMOS Y SUGERENCIAS, SE ERRADICAN LLEGAN AL ADMIN Y EL LAS REVISA, SE GUARDA CONSTANCIA
+EN SUPABASE EN LA TABLA DE PQRSD*/
 type AdminTicket = PqrsdTicket & { author?: string | null; email?: string | null };
 const statuses = ["Recibida", "En revisión", "Respondida"] as const;
 const requestTypes = ["Petición", "Queja", "Reclamo", "Sugerencia", "Denuncia"] as const;
