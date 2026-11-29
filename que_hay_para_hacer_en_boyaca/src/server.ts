@@ -48,7 +48,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   console.error(error);
   return errorResponse(error);
 }
-
+// captura http error
 function isH3SwallowedErrorBody(body: string): boolean {
   try {
     const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown };

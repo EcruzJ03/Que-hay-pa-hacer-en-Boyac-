@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 // CONFIGURA LA NAVEGACION DEL USUARIO.
 
 /* BOTTONES DE NAVEGACION PARA EL PANEL DE USUARIO 
-
+HEADER COMPLETO PARA NAVEGAR ENTRE LOS DIFERENTES MODULOS.
 */
 export function UserNavigation({ active }: { active: "routes" | "profile" }) {
   return (
