@@ -5,6 +5,7 @@ import { clientIp } from "./supabase-public";
 import { AI_MAX_PER_MINUTE, DECLINE_MESSAGE, looksLikeInjection } from "@/lib/security";
 import { generateText } from "@/lib/services/ai-provider.server";
 import municipiosPlanner from "@/data/municipios-planner.json";
+import { getPublicContentData } from "@/lib/services/content.server";
 //ARCHIVO QUE CONFIGURA AL BOT
 
 //system prompt
@@ -42,9 +43,7 @@ export const askSumerce = createServerFn({ method: "POST" })
     }
     //PARA PLANEAR
     try {
-      const contexto = municipiosPlanner
-        .map((d) => `- ${d.id} | ${d.nombre} | ${d.provincia}`)
-        .join("\n");
+      const contexto = await buildBotContext();
 
       const history = data.history.map((h) => ({
         role: h.role,
@@ -70,3 +69,50 @@ export const askSumerce = createServerFn({ method: "POST" })
       };
     }
   });
+
+async function buildBotContext(): Promise<string> {
+  try {
+    const { destinos } = await getPublicContentData();
+    if (destinos.length > 0) {
+      return destinos
+        .map((destino) => {
+          const contenido =
+            destino.contenido && typeof destino.contenido === "object"
+              ? (destino.contenido as Record<string, unknown>)
+              : {};
+          const list = (key: string) =>
+            Array.isArray(contenido[key])
+              ? contenido[key]
+                  .filter((item): item is string => typeof item === "string")
+                  .slice(0, 6)
+                  .join(" || ")
+              : "Sin información publicada";
+          const sitiosDetalle = contenido["sitios_detalle"];
+          const sites = Array.isArray(sitiosDetalle)
+            ? sitiosDetalle
+                .filter(
+                  (site): site is { nombre?: string; descripcion?: string } =>
+                    !!site && typeof site === "object",
+                )
+                .slice(0, 4)
+                .map((site) => `${site.nombre ?? "Sitio"}: ${site.descripcion ?? ""}`)
+                .join(" || ")
+            : list("sitios");
+
+          return [
+            `${destino.slug} | ${destino.nombre} | ${destino.provincia} | ${destino.tipo}`,
+            `Sitios turísticos: ${sites}`,
+            `Comidas y precios de referencia: ${list("precios") || list("comidas")}`,
+            `Eventos: ${list("eventos")}`,
+          ].join("\n");
+        })
+        .join("\n\n");
+    }
+  } catch (error) {
+    console.error("No se pudo cargar el catálogo enriquecido para Sumerce Bot", error);
+  }
+
+  return municipiosPlanner
+    .map((d) => `- ${d.id} | ${d.nombre} | ${d.provincia} | Contenido editorial por confirmar`)
+    .join("\n");
+}

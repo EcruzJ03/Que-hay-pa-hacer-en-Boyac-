@@ -30,6 +30,7 @@ type RawComida = {
   nombre: string;
   descripcion?: string | null;
   precio_cop?: number | string | null;
+  precio_es_oficial?: boolean | null;
   precio_etiqueta?: string | null;
   orden?: number | null;
 };
@@ -70,11 +71,13 @@ function unique(items: string[]) {
   return items.filter((item, index) => items.indexOf(item) === index);
 }
 function formatFood(food: RawComida) {
+  const priceLabel =
+    food.precio_cop != null ? "Precio de referencia (no verificado)" : food.precio_etiqueta;
   const price =
     food.precio_cop != null
-      ? ` · ${Number(food.precio_cop).toLocaleString("es-CO")} COP${food.precio_etiqueta ? ` (${food.precio_etiqueta})` : ""}`
-      : food.precio_etiqueta
-        ? ` · ${food.precio_etiqueta}`
+      ? ` · ${Number(food.precio_cop).toLocaleString("es-CO")} COP${priceLabel ? ` (${priceLabel})` : ""}`
+      : priceLabel
+        ? ` · ${priceLabel}`
         : "";
   return `${food.nombre}${price}${food.descripcion ? ` — ${food.descripcion}` : ""}`;
 }
@@ -152,7 +155,7 @@ export async function getPublicContentData(): Promise<PublicContent> {
     supabase
       .from("eventos")
       .select(
-        "destino_id, titulo, resumen, descripcion, fecha_inicio, fecha_fin, honor, es_no_verificado, evento_actividades(fecha, hora_inicio, titulo, lugar), evento_comidas(nombre, descripcion, precio_cop, precio_etiqueta, orden)",
+        "destino_id, titulo, resumen, descripcion, fecha_inicio, fecha_fin, honor, es_no_verificado, evento_actividades(fecha, hora_inicio, titulo, lugar), evento_comidas(nombre, descripcion, precio_cop, precio_es_oficial, precio_etiqueta, orden)",
       )
       .eq("publicado", true),
   ]);

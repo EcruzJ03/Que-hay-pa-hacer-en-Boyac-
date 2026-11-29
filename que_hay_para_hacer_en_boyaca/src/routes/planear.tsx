@@ -32,7 +32,7 @@ import {
   type Plan,
   type Transporte,
 } from "@/lib/planner";
-import { getPublicContent } from "@/lib/api/content.functions";
+import { getPublicContent, type PublicContent } from "@/lib/api/content.functions";
 import { saveRuta } from "@/lib/api/content.functions";
 import { planWithSumerce } from "@/lib/api/planner.functions";
 import { useAuth } from "@/lib/auth-context";
@@ -65,7 +65,18 @@ export const Route = createFileRoute("/planear")({
 
 const contentQuery = queryOptions({
   queryKey: ["public-content"],
-  queryFn: () => getPublicContent(),
+  queryFn: async (): Promise<PublicContent> => {
+    try {
+      return await getPublicContent();
+    } catch (error) {
+      console.error("No se pudo cargar el contenido público para Planear con IA", error);
+      return {
+        slides: [],
+        destinos: [],
+        warning: "El contenido editorial se cargará cuando vuelva a estar disponible.",
+      };
+    }
+  },
 });
 
 function PlannerSkeleton() {
