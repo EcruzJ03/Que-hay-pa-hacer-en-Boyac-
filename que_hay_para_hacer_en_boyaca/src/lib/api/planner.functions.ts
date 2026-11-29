@@ -10,4 +10,15 @@ const plannerInput = z.object({
 
 export const planWithSumerce = createServerFn({ method: "POST" })
   .validator(plannerInput)
-  .handler(({ data }) => planRoute(data));
+  .handler(async ({ data }) => {
+    try {
+      return await planRoute(data);
+    } catch (error) {
+      console.error("No se pudo generar la ruta con Sumercé Bot", error);
+      return {
+        kind: "question" as const,
+        question:
+          "No pude consultar todos los destinos en este momento. Revise su conexión e intente de nuevo; también puede especificar los días del viaje.",
+      };
+    }
+  });

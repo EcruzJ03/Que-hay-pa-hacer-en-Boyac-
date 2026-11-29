@@ -456,6 +456,7 @@ function Planner() {
                 aria-label="Mensaje para Sumercé Bot"
               />
               <button
+                type="submit"
                 disabled={busy || text.trim().length < 2}
                 className="shrink-0 rounded-full bg-primary p-3 text-primary-foreground disabled:opacity-40"
                 aria-label="Enviar"

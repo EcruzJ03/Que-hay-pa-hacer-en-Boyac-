@@ -126,6 +126,7 @@ export function SumerceBot() {
               aria-label="Mensaje"
             />
             <button
+              type="submit"
               disabled={busy || text.trim().length < 3}
               className="rounded-full bg-primary p-2.5 text-primary-foreground disabled:opacity-40"
               aria-label="Enviar"
