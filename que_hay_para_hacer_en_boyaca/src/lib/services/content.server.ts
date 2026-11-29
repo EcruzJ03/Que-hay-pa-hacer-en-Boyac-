@@ -2,6 +2,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { createPublicClient } from "@/lib/api/supabase-public";
 import type { SitioTuristico } from "@/lib/api/content.functions";
 import { DESTINATION_IMAGES } from "@/lib/destination-images";
+import { LOCAL_HERO_SLIDES } from "@/lib/hero-images";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PublicDestino = Database["public"]["Tables"]["destinos"]["Row"];
@@ -157,12 +158,13 @@ export async function getPublicContentData(): Promise<PublicContent> {
   ]);
 
   const warnings: string[] = [];
-  const slides: PublicSlide[] = slidesResult.error
+  const supabaseSlides: PublicSlide[] = slidesResult.error
     ? (warnings.push(`slides: ${slidesResult.error.message}`), [])
     : ((slidesResult.data ?? []) as unknown as RawSlideRow[]).map(({ media_assets, ...slide }) => ({
         ...slide,
         media_url: publicMediaUrl(media_assets) ?? slide.media_url,
       }));
+  const slides: PublicSlide[] = [...LOCAL_HERO_SLIDES, ...supabaseSlides];
   if (destinosResult.error) warnings.push(`destinos: ${destinosResult.error.message}`);
   if (sitiosResult.error) warnings.push(`sitios_turisticos: ${sitiosResult.error.message}`);
   if (eventosResult.error) warnings.push(`eventos: ${eventosResult.error.message}`);
