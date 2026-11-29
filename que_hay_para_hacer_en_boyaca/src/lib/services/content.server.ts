@@ -1,6 +1,7 @@
 import type { Database } from "@/integrations/supabase/types";
 import { createPublicClient } from "@/lib/api/supabase-public";
 import type { SitioTuristico } from "@/lib/api/content.functions";
+import { DESTINATION_IMAGES } from "@/lib/destination-images";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PublicDestino = Database["public"]["Tables"]["destinos"]["Row"];
@@ -113,7 +114,7 @@ function enrichDestino(
   const cover = ownLinks.find((link) => link.is_cover)?.media_assets ?? ownLinks[0]?.media_assets;
   return {
     ...row,
-    imagen_url: publicMediaUrl(cover) ?? row.imagen_url,
+    imagen_url: DESTINATION_IMAGES[row.slug] ?? publicMediaUrl(cover) ?? row.imagen_url ?? null,
     contenido: {
       ...rawContent,
       galeria: unique([...urls, ...gallery]),
