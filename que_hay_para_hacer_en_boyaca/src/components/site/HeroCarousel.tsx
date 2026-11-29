@@ -79,6 +79,26 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
               playsInline
               preload="metadata"
             />
+          ) : s.id.startsWith("local-hero-") ? (
+            <div className="absolute inset-0 overflow-hidden bg-ink">
+              <img
+                src={s.media_url}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-50"
+              />
+              <img
+                key={idx === i ? `on-${s.id}-${i}` : s.id}
+                src={s.media_url}
+                alt={s.titulo}
+                className={`relative h-full w-full object-contain transition-all duration-1000 ${
+                  idx === i && showBoyacaSign ? "brightness-50" : "brightness-95"
+                }`}
+                loading={idx === 0 ? "eager" : "lazy"}
+                width={1920}
+                height={1080}
+              />
+            </div>
           ) : (
             <img
               key={idx === i ? `on-${s.id}-${i}` : s.id}
