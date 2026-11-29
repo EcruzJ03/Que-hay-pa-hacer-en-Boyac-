@@ -25,7 +25,8 @@ dist-ssr
 .wrangler/
 .dev.vars
 .tanstack
-
+*.md
+*.toml
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

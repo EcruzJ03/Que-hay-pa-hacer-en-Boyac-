@@ -22,6 +22,9 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 // from cross-site requests.
 const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
+  // Safari móvil puede omitir Origin/Referer/Sec-Fetch-Site en ciertos POST
+  // same-origin; si existen, el middleware continúa validándolos normalmente.
+  allowRequestsWithoutOriginCheck: true,
 });
 
 export const startInstance = createStart(() => ({
