@@ -12,6 +12,7 @@ export type Database = {
         Row: {
           descripcion: string;
           contenido: Json;
+          created_at: string;
           id: string;
           imagen_url: string | null;
           is_verified: boolean;
@@ -27,6 +28,7 @@ export type Database = {
         Insert: {
           descripcion?: string;
           contenido?: Json;
+          created_at?: string;
           id?: string;
           imagen_url?: string | null;
           is_verified?: boolean;
@@ -42,6 +44,7 @@ export type Database = {
         Update: {
           descripcion?: string;
           contenido?: Json;
+          created_at?: string;
           id?: string;
           imagen_url?: string | null;
           is_verified?: boolean;
@@ -163,8 +166,246 @@ export type Database = {
           is_cover?: boolean;
           created_at?: string;
         };
-        Update: { destino_id?: string; media_id?: string; orden?: number; is_cover?: boolean };
-        Relationships: [];
+        Update: {
+          created_at?: string;
+          destino_id?: string;
+          id?: string;
+          media_id?: string;
+          orden?: number;
+          is_cover?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "destino_media_destino_id_fkey";
+            columns: ["destino_id"];
+            isOneToOne: false;
+            referencedRelation: "destinos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "destino_media_media_id_fkey";
+            columns: ["media_id"];
+            isOneToOne: false;
+            referencedRelation: "media_assets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      eventos: {
+        Row: {
+          artistas_posibles: Json;
+          created_at: string;
+          created_by: string | null;
+          descripcion: string;
+          destino_id: string | null;
+          es_no_verificado: boolean;
+          fecha_fin: string;
+          fecha_inicio: string;
+          honor: string;
+          id: string;
+          municipio: string;
+          publicado: boolean;
+          resumen: string;
+          slug: string;
+          titulo: string;
+          updated_at: string;
+        };
+        Insert: {
+          artistas_posibles?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          descripcion?: string;
+          destino_id?: string | null;
+          es_no_verificado?: boolean;
+          fecha_fin: string;
+          fecha_inicio: string;
+          honor?: string;
+          id?: string;
+          municipio: string;
+          publicado?: boolean;
+          resumen?: string;
+          slug: string;
+          titulo: string;
+          updated_at?: string;
+        };
+        Update: {
+          artistas_posibles?: Json;
+          created_at?: string;
+          created_by?: string | null;
+          descripcion?: string;
+          destino_id?: string | null;
+          es_no_verificado?: boolean;
+          fecha_fin?: string;
+          fecha_inicio?: string;
+          honor?: string;
+          id?: string;
+          municipio?: string;
+          publicado?: boolean;
+          resumen?: string;
+          slug?: string;
+          titulo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "eventos_destino_id_fkey";
+            columns: ["destino_id"];
+            isOneToOne: false;
+            referencedRelation: "destinos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      evento_actividades: {
+        Row: {
+          created_at: string;
+          descripcion: string;
+          evento_id: string;
+          fecha: string;
+          hora_fin: string | null;
+          hora_inicio: string;
+          id: string;
+          lugar: string;
+          orden: number;
+          precio_cop: number | null;
+          precio_es_oficial: boolean;
+          precio_etiqueta: string;
+          tipo: string;
+          titulo: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          descripcion?: string;
+          evento_id: string;
+          fecha: string;
+          hora_fin?: string | null;
+          hora_inicio: string;
+          id?: string;
+          lugar?: string;
+          orden?: number;
+          precio_cop?: number | null;
+          precio_es_oficial?: boolean;
+          precio_etiqueta?: string;
+          tipo: string;
+          titulo: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          descripcion?: string;
+          evento_id?: string;
+          fecha?: string;
+          hora_fin?: string | null;
+          hora_inicio?: string;
+          id?: string;
+          lugar?: string;
+          orden?: number;
+          precio_cop?: number | null;
+          precio_es_oficial?: boolean;
+          precio_etiqueta?: string;
+          tipo?: string;
+          titulo?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "evento_actividades_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "eventos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      evento_comidas: {
+        Row: {
+          created_at: string;
+          descripcion: string;
+          evento_id: string;
+          id: string;
+          nombre: string;
+          orden: number;
+          precio_cop: number | null;
+          precio_es_oficial: boolean;
+          precio_etiqueta: string;
+          vendedor: string;
+        };
+        Insert: {
+          created_at?: string;
+          descripcion?: string;
+          evento_id: string;
+          id?: string;
+          nombre: string;
+          orden?: number;
+          precio_cop?: number | null;
+          precio_es_oficial?: boolean;
+          precio_etiqueta?: string;
+          vendedor?: string;
+        };
+        Update: {
+          created_at?: string;
+          descripcion?: string;
+          evento_id?: string;
+          id?: string;
+          nombre?: string;
+          orden?: number;
+          precio_cop?: number | null;
+          precio_es_oficial?: boolean;
+          precio_etiqueta?: string;
+          vendedor?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "evento_comidas_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "eventos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      evento_media: {
+        Row: {
+          created_at: string;
+          evento_id: string;
+          id: string;
+          is_cover: boolean;
+          media_id: string;
+          orden: number;
+        };
+        Insert: {
+          created_at?: string;
+          evento_id: string;
+          id?: string;
+          is_cover?: boolean;
+          media_id: string;
+          orden?: number;
+        };
+        Update: {
+          created_at?: string;
+          evento_id?: string;
+          id?: string;
+          is_cover?: boolean;
+          media_id?: string;
+          orden?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "evento_media_evento_id_fkey";
+            columns: ["evento_id"];
+            isOneToOne: false;
+            referencedRelation: "eventos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "evento_media_media_id_fkey";
+            columns: ["media_id"];
+            isOneToOne: false;
+            referencedRelation: "media_assets";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       pqrsd: {
         Row: {
@@ -208,18 +449,21 @@ export type Database = {
           email: string;
           full_name: string | null;
           id: string;
+          updated_at: string;
         };
         Insert: {
           created_at?: string;
           email: string;
           full_name?: string | null;
           id: string;
+          updated_at?: string;
         };
         Update: {
           created_at?: string;
           email?: string;
           full_name?: string | null;
           id?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -260,6 +504,7 @@ export type Database = {
           notas: string;
           personas: number;
           tipo: string;
+          updated_at: string;
           user_id: string;
         };
         Insert: {
@@ -271,6 +516,7 @@ export type Database = {
           notas?: string;
           personas: number;
           tipo: string;
+          updated_at?: string;
           user_id: string;
         };
         Update: {
@@ -282,6 +528,7 @@ export type Database = {
           notas?: string;
           personas?: number;
           tipo?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Relationships: [
@@ -299,46 +546,63 @@ export type Database = {
           activo: boolean;
           created_at: string;
           id: string;
+          media_id: string | null;
           media_type: string;
-          media_url: string;
+          media_url: string | null;
           orden: number;
           subtitulo: string;
           titulo: string;
+          updated_at: string;
         };
         Insert: {
           activo?: boolean;
           created_at?: string;
           id?: string;
+          media_id?: string | null;
           media_type?: string;
-          media_url: string;
+          media_url?: string | null;
           orden?: number;
           subtitulo?: string;
           titulo: string;
+          updated_at?: string;
         };
         Update: {
           activo?: boolean;
           created_at?: string;
           id?: string;
+          media_id?: string | null;
           media_type?: string;
-          media_url?: string;
+          media_url?: string | null;
           orden?: number;
           subtitulo?: string;
           titulo?: string;
+          updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "slides_media_id_fkey";
+            columns: ["media_id"];
+            isOneToOne: false;
+            referencedRelation: "media_assets";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       user_roles: {
         Row: {
+          created_at: string;
           id: string;
           role: Database["public"]["Enums"]["app_role"];
           user_id: string;
         };
         Insert: {
+          created_at?: string;
           id?: string;
           role: Database["public"]["Enums"]["app_role"];
           user_id: string;
         };
         Update: {
+          created_at?: string;
           id?: string;
           role?: Database["public"]["Enums"]["app_role"];
           user_id?: string;

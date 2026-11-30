@@ -456,9 +456,7 @@ export const adminUpdatePqrsd = createServerFn({ method: "POST" })
     }
 
     if (!updated) {
-      throw new Error(
-        "No se encontró la solicitud o no tiene permisos para actualizarla",
-      );
+      throw new Error("No se encontró la solicitud o no tiene permisos para actualizarla");
     }
 
     return { ok: true };
