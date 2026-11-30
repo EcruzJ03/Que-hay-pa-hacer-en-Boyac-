@@ -15,9 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { adminDeleteEvent,
-  adminGetEvents,
-} from "@/lib/api/events.functions";
+import { adminDeleteEvent, adminGetEvents } from "@/lib/api/events.functions";
 import type { EventoAdmin } from "@/components/site/EventoEditor";
 
 /* =========================================================
@@ -30,12 +28,7 @@ type SessionTokens = {
 };
 
 type EventFilter =
-  | "todos"
-  | "publicados"
-  | "borradores"
-  | "no_verificados"
-  | "proximos"
-  | "finalizados";
+  "todos" | "publicados" | "borradores" | "no_verificados" | "proximos" | "finalizados";
 
 /* =========================================================
    UTILIDADES
@@ -114,6 +107,10 @@ export function EventoList({
         data: getTokens(session),
       }),
     enabled: Boolean(session),
+    // Mantiene el listado administrativo sincronizado con la misma tabla
+    // evento_media que consume la vista pública.
+    refetchInterval: 10_000,
+    refetchIntervalInBackground: true,
     staleTime: 15_000,
     refetchOnWindowFocus: false,
   });
@@ -132,12 +129,7 @@ export function EventoList({
       .filter((evento) => {
         const matchesSearch =
           !normalizedSearch ||
-          [
-            evento.titulo,
-            evento.municipio,
-            evento.slug,
-            evento.resumen,
-          ].some((value) =>
+          [evento.titulo, evento.municipio, evento.slug, evento.resumen].some((value) =>
             value.toLocaleLowerCase("es-CO").includes(normalizedSearch),
           );
 
@@ -163,9 +155,7 @@ export function EventoList({
             return true;
         }
       })
-      .sort((a, b) =>
-        a.fecha_inicio.localeCompare(b.fecha_inicio),
-      );
+      .sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio));
   }, [events, search, filter]);
 
   /* =======================================================
@@ -197,11 +187,7 @@ export function EventoList({
 
       toast.success("Evento eliminado correctamente");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo eliminar el evento",
-      );
+      toast.error(error instanceof Error ? error.message : "No se pudo eliminar el evento");
     } finally {
       setDeletingId(null);
     }
@@ -217,17 +203,11 @@ export function EventoList({
     (evento) => evento.publicado && !evento.es_no_verificado,
   ).length;
 
-  const draftCount = events.filter(
-    (evento) => !evento.publicado,
-  ).length;
+  const draftCount = events.filter((evento) => !evento.publicado).length;
 
-  const unverifiedCount = events.filter(
-    (evento) => evento.es_no_verificado,
-  ).length;
+  const unverifiedCount = events.filter((evento) => evento.es_no_verificado).length;
 
-  const upcomingCount = events.filter(
-    (evento) => evento.fecha_fin >= today,
-  ).length;
+  const upcomingCount = events.filter((evento) => evento.fecha_fin >= today).length;
 
   /* =======================================================
      INTERFAZ
@@ -238,12 +218,8 @@ export function EventoList({
       {/* ENCABEZADO */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-sm text-muted-foreground">
-            Administración de eventos
-          </p>
-          <h2 className="mt-1 font-display text-2xl">
-            Eventos registrados
-          </h2>
+          <p className="text-sm text-muted-foreground">Administración de eventos</p>
+          <h2 className="mt-1 font-display text-2xl">Eventos registrados</h2>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -254,11 +230,7 @@ export function EventoList({
             onClick={() => void eventsQuery.refetch()}
             disabled={eventsQuery.isFetching}
           >
-            <RefreshCw
-              className={`mr-2 h-4 w-4 ${
-                eventsQuery.isFetching ? "animate-spin" : ""
-              }`}
-            />
+            <RefreshCw className={`mr-2 h-4 w-4 ${eventsQuery.isFetching ? "animate-spin" : ""}`} />
             Actualizar
           </Button>
 
@@ -342,10 +314,7 @@ export function EventoList({
       {eventsQuery.isPending && (
         <div className="space-y-3">
           {[1, 2, 3].map((item) => (
-            <div
-              key={item}
-              className="h-28 animate-pulse rounded-2xl border bg-muted/40"
-            />
+            <div key={item} className="h-28 animate-pulse rounded-2xl border bg-muted/40" />
           ))}
         </div>
       )}
@@ -354,9 +323,7 @@ export function EventoList({
         <div className="rounded-2xl border border-destructive/30 p-6 text-center">
           <CircleAlert className="mx-auto h-8 w-8 text-destructive" />
 
-          <p className="mt-3 font-medium">
-            No se pudieron cargar los eventos
-          </p>
+          <p className="mt-3 font-medium">No se pudieron cargar los eventos</p>
 
           <p className="mt-1 text-sm text-muted-foreground">
             Comprueba tu sesión administrativa y la conexión con Supabase.
@@ -380,9 +347,7 @@ export function EventoList({
             const status = getEventStatus(evento);
             const isDeleting = deletingId === evento.id;
 
-            const cover = evento.evento_media
-              ?.find((media) => media.is_cover)
-              ?.media_assets;
+            const cover = evento.evento_media?.find((media) => media.is_cover)?.media_assets;
 
             const coverUrl = cover?.source_url ?? null;
 
@@ -437,9 +402,7 @@ export function EventoList({
                       )}
                     </div>
 
-                    <h3 className="truncate font-display text-xl">
-                      {evento.titulo}
-                    </h3>
+                    <h3 className="truncate font-display text-xl">{evento.titulo}</h3>
 
                     <p className="flex items-center gap-1 text-sm text-muted-foreground">
                       <MapPin className="h-4 w-4 shrink-0" />
@@ -453,18 +416,11 @@ export function EventoList({
                     </p>
 
                     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-                      <span>
-                        {evento.evento_actividades?.length ?? 0} actividades
-                      </span>
+                      <span>{evento.evento_actividades?.length ?? 0} actividades</span>
 
-                      <span>
-                        {evento.evento_comidas?.length ?? 0} productos
-                        gastronómicos
-                      </span>
+                      <span>{evento.evento_comidas?.length ?? 0} productos gastronómicos</span>
 
-                      <span>
-                        {evento.evento_media?.length ?? 0} archivos
-                      </span>
+                      <span>{evento.evento_media?.length ?? 0} archivos</span>
                     </div>
                   </div>
 
@@ -500,9 +456,7 @@ export function EventoList({
             <div className="rounded-2xl border border-dashed p-10 text-center">
               <EyeOff className="mx-auto h-8 w-8 text-muted-foreground" />
 
-              <p className="mt-3 font-medium">
-                No se encontraron eventos
-              </p>
+              <p className="mt-3 font-medium">No se encontraron eventos</p>
 
               <p className="mt-1 text-sm text-muted-foreground">
                 Prueba con otro término o cambia el filtro seleccionado.

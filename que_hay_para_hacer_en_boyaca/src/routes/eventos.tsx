@@ -35,6 +35,11 @@ export const Route = createFileRoute("/eventos")({
 const eventsQuery = queryOptions({
   queryKey: ["public-events"],
   queryFn: () => getEvents(),
+  // Admin y visitantes vuelven a leer la misma relación evento_media.
+  // Esto refleja portadas nuevas sin obligar al visitante a recargar.
+  refetchInterval: 10_000,
+  refetchIntervalInBackground: true,
+  refetchOnWindowFocus: true,
 });
 
 function EventsPage() {
