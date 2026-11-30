@@ -467,7 +467,7 @@ export const adminSetEventMediaCover = createServerFn({
 
     const { data: relation, error: relationError } = await supabase
       .from("evento_media")
-      .select("id, media_assets(media_type)")
+      .select("id, media_id, media_assets(media_type)")
       .eq("id", data.mediaRelationId)
       .eq("evento_id", data.eventoId)
       .maybeSingle();
@@ -486,6 +486,18 @@ export const adminSetEventMediaCover = createServerFn({
       relationAsset.media_type !== "image"
     ) {
       throw new Error("La portada del evento debe ser una imagen");
+    }
+
+    // Una portada de un evento publicado es contenido informativo público.
+    // Esto también repara archivos antiguos que se insertaron con is_public=false.
+    const { error: publicAssetError } = await supabase
+      .from("media_assets")
+      .update({ is_public: true })
+      .eq("id", relation.media_id);
+
+    if (publicAssetError) {
+      logEventError("Error haciendo pública la portada", publicAssetError);
+      throw new Error("No se pudo publicar la portada del evento");
     }
 
     // Primero retiramos las portadas anteriores y luego confirmamos la nueva.
