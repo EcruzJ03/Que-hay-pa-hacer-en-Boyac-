@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,47 +11,133 @@ import {
   myPqrsd,
   type PqrsdTicket,
 } from "@/lib/api/content.functions";
-/*MODULO DE PETICIONES QUEJAS RECLAMOS Y SUGERENCIAS, SE ERRADICAN LLEGAN AL ADMIN Y EL LAS REVISA, SE GUARDA CONSTANCIA
-EN SUPABASE EN LA TABLA DE PQRSD*/
-type AdminTicket = PqrsdTicket & { author?: string | null; email?: string | null };
+
+/* MÓDULO DE PETICIONES, QUEJAS, RECLAMOS Y SUGERENCIAS.
+   Las solicitudes se registran en Supabase y son gestionadas
+   por el administrador.
+*/
+
+type AdminTicket = PqrsdTicket & {
+  author?: string | null;
+  email?: string | null;
+};
+
 const statuses = ["Recibida", "En revisión", "Respondida"] as const;
-const requestTypes = ["Petición", "Queja", "Reclamo", "Sugerencia", "Denuncia"] as const;
+
+const requestTypes = [
+  "Petición",
+  "Queja",
+  "Reclamo",
+  "Sugerencia",
+  "Denuncia",
+] as const;
 
 export function PqrsdForm() {
-  const { user } = useAuth();
+  const { user, session, ready } = useAuth();
+
   const [tickets, setTickets] = useState<PqrsdTicket[]>([]);
-  const [type, setType] = useState<(typeof requestTypes)[number]>("Petición");
+  const [type, setType] =
+    useState<(typeof requestTypes)[number]>("Petición");
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const accessToken = session?.accessToken;
+
+  // Consultar las solicitudes del usuario autenticado.
   useEffect(() => {
-    if (!user) return;
-    void myPqrsd()
-      .then(setTickets)
-      .catch(() => toast.error("No se pudieron cargar sus PQRSD"))
-      .finally(() => setLoading(false));
-  }, [user]);
+    if (!ready) return;
+
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    if (!accessToken) {
+      setLoading(false);
+      toast.error("No se encontró una sesión válida. Inicie sesión nuevamente.");
+      return;
+    }
+
+    let active = true;
+
+    setLoading(true);
+
+    void myPqrsd({
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+      .then((data) => {
+        if (active) {
+          setTickets(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          console.error("[PQRSD] Error cargando solicitudes:", error);
+
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "No se pudieron cargar sus PQRSD",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [ready, user, accessToken]);
 
   if (!user) return null;
 
-  const submit = async (e: FormEvent) => {
+  // Radicar una nueva solicitud.
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (!subject.trim() || !text.trim()) return;
+
+    if (!accessToken) {
+      toast.error("Su sesión ha expirado. Inicie sesión nuevamente.");
+      return;
+    }
+
     setSaving(true);
+
     try {
       const ticket = await createPqrsd({
-        data: { type, subject: subject.trim(), message: text.trim() },
+        data: {
+          type,
+          subject: subject.trim(),
+          message: text.trim(),
+        },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       });
+
       setTickets((current) => [ticket, ...current]);
       setSubject("");
       setText("");
+
       toast.success("PQRSD radicada", {
         description: `Radicado ${ticket.id.slice(0, 8).toUpperCase()}`,
       });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo radicar la PQRSD");
+      console.error("[PQRSD] Error radicando solicitud:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo radicar la PQRSD",
+      );
     } finally {
       setSaving(false);
     }
@@ -63,7 +150,9 @@ export function PqrsdForm() {
           Tipo de solicitud
           <select
             value={type}
-            onChange={(e) => setType(e.target.value as (typeof requestTypes)[number])}
+            onChange={(e) =>
+              setType(e.target.value as (typeof requestTypes)[number])
+            }
             className="mt-2 w-full rounded-lg border bg-background p-3"
           >
             {requestTypes.map((t) => (
@@ -71,6 +160,7 @@ export function PqrsdForm() {
             ))}
           </select>
         </label>
+
         <label className="block text-sm">
           Asunto
           <input
@@ -81,6 +171,7 @@ export function PqrsdForm() {
             className="mt-2 w-full rounded-lg border bg-background p-3"
           />
         </label>
+
         <label className="block text-sm">
           Mensaje
           <textarea
@@ -92,13 +183,17 @@ export function PqrsdForm() {
             className="mt-2 w-full rounded-lg border bg-background p-3"
           />
         </label>
+
         <Button disabled={saving}>
           <Send />
           {saving ? "Enviando…" : "Enviar PQRSD"}
         </Button>
       </form>
+
       {loading ? (
-        <p className="text-sm text-muted-foreground">Cargando solicitudes…</p>
+        <p className="text-sm text-muted-foreground">
+          Cargando solicitudes…
+        </p>
       ) : (
         <div className="divide-y">
           {tickets.map((ticket) => (
@@ -106,8 +201,15 @@ export function PqrsdForm() {
               <p className="text-xs text-primary">
                 {ticket.id.slice(0, 8).toUpperCase()} · {ticket.estado}
               </p>
-              <h3 className="break-words text-xl">{ticket.asunto}</h3>
-              <p className="whitespace-pre-wrap break-words text-sm">{ticket.mensaje}</p>
+
+              <h3 className="break-words text-xl">
+                {ticket.asunto}
+              </h3>
+
+              <p className="whitespace-pre-wrap break-words text-sm">
+                {ticket.mensaje}
+              </p>
+
               {ticket.respuesta && (
                 <p className="whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm">
                   Respuesta: {ticket.respuesta}
@@ -122,28 +224,94 @@ export function PqrsdForm() {
 }
 
 export function PqrsdInbox() {
+  const { session, user, ready } = useAuth();
+
   const [tickets, setTickets] = useState<AdminTicket[]>([]);
   const [filter, setFilter] = useState("Todas");
   const [selected, setSelected] = useState<string | null>(null);
   const [reply, setReply] = useState("");
+
+  const accessToken = session?.accessToken;
+
   const ticket = tickets.find((item) => item.id === selected);
 
-  const reload = () =>
-    adminPqrsd()
-      .then(setTickets)
-      .catch(() => toast.error("No se pudieron cargar las PQRSD"));
-  useEffect(() => {
-    void reload();
-  }, []);
+  // Recargar la bandeja administrativa.
+  const reload = useCallback(async (): Promise<boolean> => {
+    if (!accessToken) {
+      toast.error("No se encontró una sesión administrativa válida.");
+      return false;
+    }
 
-  const update = async (estado: (typeof statuses)[number], respuesta: string) => {
-    if (!ticket) return;
     try {
-      await adminUpdatePqrsd({ data: { id: ticket.id, estado, respuesta } });
-      await reload();
-      toast.success("Solicitud actualizada");
+      const data = await adminPqrsd({
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      setTickets(data);
+      return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo actualizar");
+      console.error("[PQRSD ADMIN] Error cargando solicitudes:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudieron cargar las PQRSD",
+      );
+
+      return false;
+    }
+  }, [accessToken]);
+
+  // Esperar a que AuthProvider restaure la sesión.
+  useEffect(() => {
+    if (!ready || !user) return;
+
+    void reload();
+  }, [ready, user, reload]);
+
+  // Actualizar el estado o responder una solicitud.
+  const update = async (
+    estado: (typeof statuses)[number],
+    respuesta: string,
+  ) => {
+    if (!ticket) return;
+
+    if (!accessToken) {
+      toast.error("Su sesión ha expirado. Inicie sesión nuevamente.");
+      return;
+    }
+
+    try {
+      await adminUpdatePqrsd({
+        data: {
+          id: ticket.id,
+          estado,
+          respuesta,
+        },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      const refreshed = await reload();
+
+      if (refreshed) {
+        toast.success("Solicitud actualizada");
+      } else {
+        toast.error(
+          "La solicitud se actualizó, pero no se pudo recargar la bandeja.",
+        );
+      }
+    } catch (error) {
+      console.error("[PQRSD ADMIN] Error actualizando solicitud:", error);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar",
+      );
     }
   };
 
@@ -160,14 +328,23 @@ export function PqrsdInbox() {
             <option key={status}>{status}</option>
           ))}
         </select>
-        <span className="text-sm text-muted-foreground">{tickets.length} solicitudes</span>
+
+        <span className="text-sm text-muted-foreground">
+          {tickets.length} solicitudes
+        </span>
       </div>
+
       {tickets.length === 0 ? (
-        <p className="py-8 text-muted-foreground">No hay solicitudes recibidas.</p>
+        <p className="py-8 text-muted-foreground">
+          No hay solicitudes recibidas.
+        </p>
       ) : (
         <div className="divide-y">
           {tickets
-            .filter((item) => filter === "Todas" || item.estado === filter)
+            .filter(
+              (item) =>
+                filter === "Todas" || item.estado === filter,
+            )
             .map((item) => (
               <Button
                 key={item.id}
@@ -180,28 +357,47 @@ export function PqrsdInbox() {
               >
                 <span className="min-w-0">
                   <span className="block text-xs text-muted-foreground">
-                    {item.tipo} · {item.author ?? "Usuario"} · {item.id.slice(0, 8).toUpperCase()}
+                    {item.tipo} · {item.author ?? "Usuario"} ·{" "}
+                    {item.id.slice(0, 8).toUpperCase()}
                   </span>
-                  <span className="block break-words font-display text-xl">{item.asunto}</span>
+
+                  <span className="block break-words font-display text-xl">
+                    {item.asunto}
+                  </span>
                 </span>
-                <span className="shrink-0 text-xs text-primary">{item.estado}</span>
+
+                <span className="shrink-0 text-xs text-primary">
+                  {item.estado}
+                </span>
               </Button>
             ))}
         </div>
       )}
+
       {ticket && (
         <section className="space-y-4 border-t pt-6">
-          <h2 className="break-words text-2xl">{ticket.asunto}</h2>
+          <h2 className="break-words text-2xl">
+            {ticket.asunto}
+          </h2>
+
           <p className="text-sm text-muted-foreground">
-            {ticket.email} · {new Date(ticket.created_at).toLocaleDateString("es-CO")}
+            {ticket.email} ·{" "}
+            {new Date(ticket.created_at).toLocaleDateString("es-CO")}
           </p>
-          <p className="whitespace-pre-wrap break-words">{ticket.mensaje}</p>
+
+          <p className="whitespace-pre-wrap break-words">
+            {ticket.mensaje}
+          </p>
+
           <Button
             variant="outline"
-            onClick={() => void update("En revisión", ticket.respuesta ?? "")}
+            onClick={() =>
+              void update("En revisión", ticket.respuesta ?? "")
+            }
           >
             Marcar en revisión
           </Button>
+
           <label className="block text-sm">
             Respuesta
             <textarea
@@ -212,7 +408,13 @@ export function PqrsdInbox() {
               className="mt-2 w-full rounded-lg border bg-card p-3"
             />
           </label>
-          <Button disabled={!reply.trim()} onClick={() => void update("Respondida", reply.trim())}>
+
+          <Button
+            disabled={!reply.trim()}
+            onClick={() =>
+              void update("Respondida", reply.trim())
+            }
+          >
             <Send />
             Enviar respuesta
           </Button>

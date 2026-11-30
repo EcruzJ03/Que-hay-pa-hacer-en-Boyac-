@@ -274,24 +274,51 @@ export const cancelReserva = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+
+/* ---------- PQRSD: Usuarios y Administradores ---------- */
+
 const pqrsdInput = z.object({
-  type: z.enum(["Petición", "Queja", "Reclamo", "Sugerencia", "Denuncia"]),
+  type: z.enum([
+    "Petición",
+    "Queja",
+    "Reclamo",
+    "Sugerencia",
+    "Denuncia",
+  ]),
   subject: z.string().trim().min(1).max(100),
   message: z.string().trim().min(1).max(2000),
 });
 
+/**
+ * Consultar las PQRSD del usuario autenticado.
+ * El user_id se obtiene exclusivamente del JWT validado
+ * por requireSupabaseAuth.
+ */
 export const myPqrsd = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }): Promise<PqrsdTicket[]> => {
     const { data, error } = await context.supabase
       .from("pqrsd")
       .select("*")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false });
-    if (error) throw new Error("No se pudieron consultar sus PQRSD");
+
+    if (error) {
+      console.error("[PQRSD] Error consultando solicitudes:", {
+        code: error.code,
+        message: error.message,
+      });
+
+      throw new Error("No se pudieron consultar sus PQRSD");
+    }
+
     return data ?? [];
   });
 
+/**
+ * Registrar una nueva PQRSD.
+ * Nunca se permite que el cliente determine el user_id.
+ */
 export const createPqrsd = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((i: unknown) => pqrsdInput.parse(i))
@@ -306,54 +333,137 @@ export const createPqrsd = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error || !ticket) throw new Error("No se pudo radicar la PQRSD");
+
+    if (error || !ticket) {
+      console.error("[PQRSD] Error registrando solicitud:", {
+        code: error?.code,
+        message: error?.message,
+      });
+
+      throw new Error("No se pudo radicar la PQRSD");
+    }
+
     return ticket;
   });
 
+/**
+ * Consultar todas las PQRSD.
+ * Exclusivo para administradores.
+ */
 export const adminPqrsd = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }): Promise<PqrsdTicket[]> => {
+    // Verificar el rol directamente en Supabase.
     await assertAdmin(context);
+
     const { data, error } = await context.supabase
       .from("pqrsd")
       .select("*")
       .order("created_at", { ascending: false });
-    if (error) throw new Error("No se pudieron consultar las PQRSD");
-    const userIds = [...new Set((data ?? []).map((ticket) => ticket.user_id))];
-    const profiles = userIds.length
-      ? await context.supabase.from("profiles").select("id,full_name,email").in("id", userIds)
-      : { data: [] };
-    const byId = new Map((profiles.data ?? []).map((profile) => [profile.id, profile]));
-    return (data ?? []).map((ticket) => {
+
+    if (error) {
+      console.error("[PQRSD ADMIN] Error consultando solicitudes:", {
+        code: error.code,
+        message: error.message,
+      });
+
+      throw new Error("No se pudieron consultar las PQRSD");
+    }
+
+    const tickets = data ?? [];
+
+    // Obtener los perfiles sin realizar consultas innecesarias.
+    const userIds = [
+      ...new Set(tickets.map((ticket) => ticket.user_id)),
+    ];
+
+    if (userIds.length === 0) {
+      return [];
+    }
+
+    const { data: profiles, error: profilesError } =
+      await context.supabase
+        .from("profiles")
+        .select("id,full_name,email")
+        .in("id", userIds);
+
+    if (profilesError) {
+      // Un fallo al consultar perfiles no debe ocultar
+      // las solicitudes que ya fueron recuperadas.
+      console.error("[PQRSD ADMIN] Error consultando perfiles:", {
+        code: profilesError.code,
+        message: profilesError.message,
+      });
+    }
+
+    const byId = new Map(
+      (profiles ?? []).map((profile) => [
+        profile.id,
+        profile,
+      ]),
+    );
+
+    return tickets.map((ticket) => {
       const profile = byId.get(ticket.user_id);
+
       return {
         ...ticket,
-        author: profile?.full_name ?? profile?.email ?? "Usuario",
+        author: profile?.full_name ?? "Usuario",
         email: profile?.email ?? "",
       };
     });
   });
 
+/**
+ * Actualizar estado y respuesta de una PQRSD.
+ * Exclusivo para administradores.
+ */
 export const adminUpdatePqrsd = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((i: unknown) =>
     z
       .object({
         id: z.string().uuid(),
-        estado: z.enum(["Recibida", "En revisión", "Respondida"]),
+        estado: z.enum([
+          "Recibida",
+          "En revisión",
+          "Respondida",
+        ]),
         respuesta: z.string().trim().max(2000),
       })
       .parse(i),
   )
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const { error } = await context.supabase
+
+    const { data: updated, error } = await context.supabase
       .from("pqrsd")
-      .update({ estado: data.estado, respuesta: data.respuesta || null })
-      .eq("id", data.id);
-    if (error) throw new Error("No se pudo actualizar la PQRSD");
+      .update({
+        estado: data.estado,
+        respuesta: data.respuesta || null,
+      })
+      .eq("id", data.id)
+      .select("id")
+      .maybeSingle();
+
+    if (error) {
+      console.error("[PQRSD ADMIN] Error actualizando solicitud:", {
+        code: error.code,
+        message: error.message,
+      });
+
+      throw new Error("No se pudo actualizar la PQRSD");
+    }
+
+    if (!updated) {
+      throw new Error(
+        "No se encontró la solicitud o no tiene permisos para actualizarla",
+      );
+    }
+
     return { ok: true };
   });
+
 
 export type RutaPersistida = Database["public"]["Tables"]["rutas_guardadas"]["Row"];
 export type CalificacionRuta = Database["public"]["Tables"]["ruta_calificaciones"]["Row"];
