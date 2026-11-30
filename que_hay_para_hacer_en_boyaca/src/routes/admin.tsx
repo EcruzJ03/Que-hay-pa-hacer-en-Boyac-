@@ -1,28 +1,41 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import {
   BarChart3,
   CalendarCheck,
+  CalendarDays,
   Image,
+  Inbox,
   LayoutDashboard,
   MapPin,
   Pencil,
   Search,
   Upload,
   Users,
-  Inbox,
 } from "lucide-react";
+
 import { AnimatedLeaf } from "@/components/brand/Leaf";
-import { Reveal } from "@/components/site/Reveal";
-import { adminData, getPublicContent } from "@/lib/api/content.functions";
-import { PqrsdInbox } from "@/components/site/Pqrsd";
-import { ModuleSkeleton } from "@/components/site/ModuleSkeleton";
-import { useAuth } from "@/lib/auth-context";
-import { Button } from "@/components/ui/button";
-import type { Destino, Slide } from "@/lib/api/content.functions";
 import { DestinoEditor, SlideEditor } from "@/components/site/AdminEditors";
+import { EventoList } from "@/components/site/EventList";
+import { EventoEditor, type EventoAdmin } from "@/components/site/EventoEditor";
+import { ModuleSkeleton } from "@/components/site/ModuleSkeleton";
+import { PqrsdInbox } from "@/components/site/Pqrsd";
+import { Reveal } from "@/components/site/Reveal";
+import { Button } from "@/components/ui/button";
+import { adminData, getPublicContent, type Destino, type Slide } from "@/lib/api/content.functions";
+import { useAuth } from "@/lib/auth-context";
+
+const contentQuery = queryOptions({
+  queryKey: ["public-content"],
+  queryFn: () => getPublicContent(),
+});
+
+const adminQuery = queryOptions({
+  queryKey: ["admin-data"],
+  queryFn: () => adminData(),
+  staleTime: 30_000,
+});
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -43,21 +56,11 @@ export const Route = createFileRoute("/admin")({
   component: Admin,
 });
 
-const contentQuery = queryOptions({
-  queryKey: ["public-content"],
-  queryFn: () => getPublicContent(),
-});
-
-const adminQuery = queryOptions({
-  queryKey: ["admin-data"],
-  queryFn: () => adminData(),
-  staleTime: 30_000,
-});
-
 const NAV = [
   { k: "resumen", l: "Resumen", Icon: LayoutDashboard },
   { k: "destinos", l: "Destinos", Icon: MapPin },
   { k: "carrusel", l: "Carrusel", Icon: Image },
+  { k: "eventos", l: "Eventos", Icon: CalendarDays },
   { k: "usuarios", l: "Usuarios", Icon: Users },
   { k: "reservas", l: "Reservas", Icon: CalendarCheck },
   { k: "pqrsd", l: "PQRSD", Icon: Inbox },
@@ -72,12 +75,17 @@ function Admin() {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(contentQuery);
   const protectedData = useQuery({ ...adminQuery, enabled: ready && isAdmin });
+
   const [tab, setTab] = useState<(typeof NAV)[number]["k"]>("resumen");
   const [q, setQ] = useState("");
   const [editingDestino, setEditingDestino] = useState<Destino | null>(null);
   const [editingSlide, setEditingSlide] = useState<Slide | null>(null);
   const [creatingSlide, setCreatingSlide] = useState(false);
+  const [editingEvento, setEditingEvento] = useState<EventoAdmin | null>(null);
+  const [creatingEvento, setCreatingEvento] = useState(false);
+
   const rows = data.destinos.filter((l) => l.nombre.toLowerCase().includes(q.toLowerCase()));
+
   const admin = protectedData.data;
   const stats = [
     { l: "Destinos publicados", v: data.destinos.length, d: "Fuente: Supabase" },
@@ -114,7 +122,9 @@ function Admin() {
               <button
                 key={k}
                 onClick={() => setTab(k)}
-                className={`flex shrink-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${tab === k ? "bg-bone text-ink" : "opacity-75 hover:bg-bone/10"}`}
+                className={`flex shrink-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition ${
+                  tab === k ? "bg-bone text-ink" : "opacity-75 hover:bg-bone/10"
+                }`}
               >
                 <Icon className="h-4 w-4" /> {l}
               </button>
@@ -166,6 +176,22 @@ function Admin() {
         {tab === "pqrsd" && (
           <Reveal>
             <PqrsdInbox />
+          </Reveal>
+        )}
+
+        {tab === "eventos" && (
+          <Reveal>
+            <EventoList
+              session={session}
+              onCreate={() => {
+                setEditingEvento(null);
+                setCreatingEvento(true);
+              }}
+              onEdit={(evento) => {
+                setEditingEvento(evento);
+                setCreatingEvento(false);
+              }}
+            />
           </Reveal>
         )}
 
@@ -320,6 +346,7 @@ function Admin() {
           </Reveal>
         )}
       </div>
+
       {editingDestino && (
         <DestinoEditor
           destino={editingDestino}
@@ -331,6 +358,7 @@ function Admin() {
           }}
         />
       )}
+
       {(editingSlide || creatingSlide) && (
         <SlideEditor
           slide={editingSlide}
@@ -343,6 +371,22 @@ function Admin() {
             setEditingSlide(null);
             setCreatingSlide(false);
             await refreshContent();
+          }}
+        />
+      )}
+
+      {(editingEvento || creatingEvento) && (
+        <EventoEditor
+          evento={editingEvento}
+          session={session}
+          onClose={() => {
+            setEditingEvento(null);
+            setCreatingEvento(false);
+          }}
+          onSaved={async () => {
+            setEditingEvento(null);
+            setCreatingEvento(false);
+            await queryClient.invalidateQueries({ queryKey: ["admin-events"] });
           }}
         />
       )}
