@@ -1,4 +1,3 @@
-
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,13 +27,10 @@ async function getAdminClient(auth: z.infer<typeof authInput>) {
     throw new Error("Sesión administrativa inválida");
   }
 
-  const { data: isAdmin, error: roleError } = await client.rpc(
-    "has_role",
-    {
-      _user_id: data.user.id,
-      _role: "admin",
-    },
-  );
+  const { data: isAdmin, error: roleError } = await client.rpc("has_role", {
+    _user_id: data.user.id,
+    _role: "admin",
+  });
 
   if (roleError || isAdmin !== true) {
     throw new Error("No autorizado para administrar eventos");
@@ -55,20 +51,19 @@ function logEventError(operation: string, error: unknown) {
    NO MODIFICAR: CONSERVA LA LECTURA EXISTENTE
    ========================================================= */
 
-export const getEvents = createServerFn({ method: "GET" }).handler(
-  () => getPublicEvents(),
-);
+export const getEvents = createServerFn({ method: "GET" }).handler(() => getPublicEvents());
 
 /* =========================================================
    VALIDACIONES
    ========================================================= */
 
 const uuidSchema = z.string().uuid();
-
-const dateSchema = z.string().regex(
-  /^\d{4}-\d{2}-\d{2}$/,
-  "Fecha inválida",
+const optionalUuidSchema = z.preprocess(
+  (value) => (value === "" ? null : value),
+  uuidSchema.nullable().optional(),
 );
+
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida");
 
 const slugSchema = z
   .string()
@@ -77,61 +72,61 @@ const slugSchema = z
   .max(180)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-const eventInput = authInput.extend({
-  id: uuidSchema.optional(),
-  destinoId: uuidSchema.nullable().optional(),
-  municipio: z.string().trim().min(2).max(150),
-  slug: slugSchema,
-  titulo: z.string().trim().min(2).max(180),
-  resumen: z.string().trim().max(500).default(""),
-  descripcion: z.string().trim().max(5000).default(""),
-  fechaInicio: dateSchema,
-  fechaFin: dateSchema,
-  honor: z.string().trim().max(300).default(""),
-  artistas: z.array(z.string().trim().min(1).max(120)).max(30).default([]),
-  esNoVerificado: z.boolean().default(true),
-  publicado: z.boolean().default(false),
-}).superRefine((data, ctx) => {
-  if (data.fechaFin < data.fechaInicio) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "La fecha final no puede ser anterior a la inicial",
-      path: ["fechaFin"],
-    });
-  }
-});
+const eventInput = authInput
+  .extend({
+    id: uuidSchema.optional(),
+    destinoId: optionalUuidSchema,
+    municipio: z.string().trim().min(2).max(150),
+    slug: slugSchema,
+    titulo: z.string().trim().min(2).max(180),
+    resumen: z.string().trim().max(500).default(""),
+    descripcion: z.string().trim().max(5000).default(""),
+    fechaInicio: dateSchema,
+    fechaFin: dateSchema,
+    honor: z.string().trim().max(300).default(""),
+    artistas: z.array(z.string().trim().min(1).max(120)).max(30).default([]),
+    esNoVerificado: z.boolean().default(true),
+    publicado: z.boolean().default(false),
+  })
+  .superRefine((data, ctx) => {
+    if (data.fechaFin < data.fechaInicio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "La fecha final no puede ser anterior a la inicial",
+        path: ["fechaFin"],
+      });
+    }
+  });
 
-const activityInput = authInput.extend({
-  id: uuidSchema.optional(),
-  eventoId: uuidSchema,
-  fecha: dateSchema,
-  horaInicio: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
-  horaFin: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/).nullable().optional(),
-  titulo: z.string().trim().min(2).max(180),
-  tipo: z.enum([
-    "misa",
-    "ruta_navidad",
-    "musica",
-    "celebracion",
-    "pirotecnia",
-    "juegos",
-    "otro",
-  ]),
-  lugar: z.string().trim().max(250).default(""),
-  descripcion: z.string().trim().max(1000).default(""),
-  precioCop: z.number().min(0).nullable().optional(),
-  precioEsOficial: z.boolean().default(false),
-  precioEtiqueta: z.string().trim().max(180).default("Por confirmar"),
-  orden: z.number().int().min(0).max(999).default(0),
-}).superRefine((data, ctx) => {
-  if (data.horaFin && data.horaFin < data.horaInicio) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: "La hora final no puede ser anterior a la inicial",
-      path: ["horaFin"],
-    });
-  }
-});
+const activityInput = authInput
+  .extend({
+    id: uuidSchema.optional(),
+    eventoId: uuidSchema,
+    fecha: dateSchema,
+    horaInicio: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
+    horaFin: z
+      .string()
+      .regex(/^\d{2}:\d{2}(:\d{2})?$/)
+      .nullable()
+      .optional(),
+    titulo: z.string().trim().min(2).max(180),
+    tipo: z.enum(["misa", "ruta_navidad", "musica", "celebracion", "pirotecnia", "juegos", "otro"]),
+    lugar: z.string().trim().max(250).default(""),
+    descripcion: z.string().trim().max(1000).default(""),
+    precioCop: z.number().min(0).nullable().optional(),
+    precioEsOficial: z.boolean().default(false),
+    precioEtiqueta: z.string().trim().max(180).default("Por confirmar"),
+    orden: z.number().int().min(0).max(999).default(0),
+  })
+  .superRefine((data, ctx) => {
+    if (data.horaFin && data.horaFin < data.horaInicio) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "La hora final no puede ser anterior a la inicial",
+        path: ["horaFin"],
+      });
+    }
+  });
 
 const foodInput = authInput.extend({
   id: uuidSchema.optional(),
@@ -147,16 +142,13 @@ const foodInput = authInput.extend({
 
 const eventMediaInput = authInput.extend({
   eventoId: uuidSchema,
-  fileName: z.string().trim().min(1).max(120).regex(
-    /^[\p{L}\p{N}_. -]+$/u,
-  ),
-  mimeType: z.enum([
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "video/mp4",
-    "video/webm",
-  ]),
+  fileName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[\p{L}\p{N}_. -]+$/u),
+  mimeType: z.enum(["image/png", "image/jpeg", "image/webp", "video/mp4", "video/webm"]),
   base64: z.string().min(1).max(30_000_000),
   durationSeconds: z.number().min(0).max(10).nullable(),
   altText: z.string().trim().max(300).default(""),
@@ -164,9 +156,7 @@ const eventMediaInput = authInput.extend({
   orden: z.number().int().min(0).max(999).default(0),
 });
 
-function extensionForMime(
-  mimeType: z.infer<typeof eventMediaInput>["mimeType"],
-) {
+function extensionForMime(mimeType: z.infer<typeof eventMediaInput>["mimeType"]) {
   return {
     "image/png": "png",
     "image/jpeg": "jpg",
@@ -187,7 +177,8 @@ export const adminGetEvents = createServerFn({ method: "GET" })
 
     const { data: events, error } = await supabase
       .from("eventos")
-      .select(`
+      .select(
+        `
         *,
         evento_actividades(*),
         evento_comidas(*),
@@ -199,7 +190,8 @@ export const adminGetEvents = createServerFn({ method: "GET" })
           is_cover,
           media_assets(*)
         )
-      `)
+      `,
+      )
       .order("fecha_inicio", { ascending: true });
 
     if (error) {
@@ -296,9 +288,7 @@ export const adminSaveEvent = createServerFn({ method: "POST" })
    ========================================================= */
 
 export const adminDeleteEvent = createServerFn({ method: "POST" })
-  .validator((input: unknown) =>
-    authInput.extend({ id: uuidSchema }).parse(input),
-  )
+  .validator((input: unknown) => authInput.extend({ id: uuidSchema }).parse(input))
   .handler(async ({ data }) => {
     const { supabase } = await getAdminClient(data);
 
@@ -355,22 +345,15 @@ export const adminAttachEventMedia = createServerFn({
       throw new Error("Las imágenes no necesitan duración");
     }
 
-    const rawBase64 = data.base64.replace(
-      /^data:[^;]+;base64,/,
-      "",
-    );
+    const rawBase64 = data.base64.replace(/^data:[^;]+;base64,/, "");
 
     const bytes = Buffer.from(rawBase64, "base64");
 
-    const maxBytes = isVideo
-      ? 25 * 1024 * 1024
-      : 8 * 1024 * 1024;
+    const maxBytes = isVideo ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
 
     if (bytes.byteLength === 0 || bytes.byteLength > maxBytes) {
       throw new Error(
-        isVideo
-          ? "El video debe pesar máximo 25 MB"
-          : "La imagen debe pesar máximo 8 MB",
+        isVideo ? "El video debe pesar máximo 25 MB" : "La imagen debe pesar máximo 8 MB",
       );
     }
 
@@ -378,24 +361,20 @@ export const adminAttachEventMedia = createServerFn({
     const fileExtension = data.fileName.toLowerCase().split(".").pop();
 
     const extensionMatches =
-      fileExtension === extension ||
-      (data.mimeType === "image/jpeg" && fileExtension === "jpeg");
+      fileExtension === extension || (data.mimeType === "image/jpeg" && fileExtension === "jpeg");
 
     if (!extensionMatches) {
       throw new Error("La extensión no corresponde al formato declarado");
     }
 
-    const path =
-      `${userId}/eventos/${data.eventoId}/${crypto.randomUUID()}.${extension}`;
+    const path = `${userId}/eventos/${data.eventoId}/${crypto.randomUUID()}.${extension}`;
 
     // 1. Subir archivo al bucket existente.
-    const { error: uploadError } = await supabase.storage
-      .from("media")
-      .upload(path, bytes, {
-        contentType: data.mimeType,
-        cacheControl: "31536000",
-        upsert: false,
-      });
+    const { error: uploadError } = await supabase.storage.from("media").upload(path, bytes, {
+      contentType: data.mimeType,
+      cacheControl: "31536000",
+      upsert: false,
+    });
 
     if (uploadError) {
       logEventError("Error subiendo multimedia", uploadError);
@@ -409,8 +388,7 @@ export const adminAttachEventMedia = createServerFn({
       throw new Error("Configuración de Supabase incompleta");
     }
 
-    const sourceUrl =
-      `${base.replace(/\/$/, "")}/storage/v1/object/public/media/${path}`;
+    const sourceUrl = `${base.replace(/\/$/, "")}/storage/v1/object/public/media/${path}`;
 
     // 2. Registrar el archivo en media_assets.
     const { data: asset, error: assetError } = await supabase
@@ -477,17 +455,19 @@ export const adminSetEventMediaCover = createServerFn({
   method: "POST",
 })
   .validator((input: unknown) =>
-    authInput.extend({
-      eventoId: uuidSchema,
-      mediaRelationId: uuidSchema,
-    }).parse(input),
+    authInput
+      .extend({
+        eventoId: uuidSchema,
+        mediaRelationId: uuidSchema,
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabase } = await getAdminClient(data);
 
     const { data: relation, error: relationError } = await supabase
       .from("evento_media")
-      .select("id")
+      .select("id, media_assets(media_type)")
       .eq("id", data.mediaRelationId)
       .eq("evento_id", data.eventoId)
       .maybeSingle();
@@ -496,27 +476,42 @@ export const adminSetEventMediaCover = createServerFn({
       throw new Error("La imagen no pertenece a este evento");
     }
 
-    // La nueva portada se activa antes de retirar las anteriores.
-    const { error: coverError } = await supabase
-      .from("evento_media")
-      .update({ is_cover: true })
-      .eq("id", data.mediaRelationId)
-      .eq("evento_id", data.eventoId);
+    const relationAsset = Array.isArray(relation.media_assets)
+      ? relation.media_assets[0]
+      : relation.media_assets;
 
-    if (coverError) {
-      logEventError("Error asignando portada", coverError);
-      throw new Error("No se pudo establecer la portada");
+    if (
+      !relationAsset ||
+      typeof relationAsset !== "object" ||
+      relationAsset.media_type !== "image"
+    ) {
+      throw new Error("La portada del evento debe ser una imagen");
     }
 
-    const { error: otherCoversError } = await supabase
+    // Primero retiramos las portadas anteriores y luego confirmamos la nueva.
+    // Así nunca quedan varias portadas activas si la segunda operación falla.
+    const { error: clearError } = await supabase
       .from("evento_media")
       .update({ is_cover: false })
       .eq("evento_id", data.eventoId)
       .neq("id", data.mediaRelationId);
 
-    if (otherCoversError) {
-      logEventError("Error actualizando portadas anteriores", otherCoversError);
+    if (clearError) {
+      logEventError("Error retirando portadas anteriores", clearError);
       throw new Error("No se pudieron actualizar las portadas anteriores");
+    }
+
+    const { data: updated, error: coverError } = await supabase
+      .from("evento_media")
+      .update({ is_cover: true })
+      .eq("id", data.mediaRelationId)
+      .eq("evento_id", data.eventoId)
+      .select("id, is_cover")
+      .maybeSingle();
+
+    if (coverError || !updated) {
+      logEventError("Error asignando portada", coverError);
+      throw new Error("No se pudo establecer la portada");
     }
 
     return { ok: true };
@@ -530,11 +525,13 @@ export const adminUpdateEventMediaOrder = createServerFn({
   method: "POST",
 })
   .validator((input: unknown) =>
-    authInput.extend({
-      eventoId: uuidSchema,
-      mediaRelationId: uuidSchema,
-      orden: z.number().int().min(0).max(999),
-    }).parse(input),
+    authInput
+      .extend({
+        eventoId: uuidSchema,
+        mediaRelationId: uuidSchema,
+        orden: z.number().int().min(0).max(999),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabase } = await getAdminClient(data);
@@ -564,10 +561,12 @@ export const adminRemoveEventMedia = createServerFn({
   method: "POST",
 })
   .validator((input: unknown) =>
-    authInput.extend({
-      eventoId: uuidSchema,
-      mediaRelationId: uuidSchema,
-    }).parse(input),
+    authInput
+      .extend({
+        eventoId: uuidSchema,
+        mediaRelationId: uuidSchema,
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabase } = await getAdminClient(data);
@@ -649,10 +648,12 @@ export const adminDeleteEventActivity = createServerFn({
   method: "POST",
 })
   .validator((input: unknown) =>
-    authInput.extend({
-      id: uuidSchema,
-      eventoId: uuidSchema,
-    }).parse(input),
+    authInput
+      .extend({
+        id: uuidSchema,
+        eventoId: uuidSchema,
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabase } = await getAdminClient(data);
@@ -730,10 +731,12 @@ export const adminDeleteEventFood = createServerFn({
   method: "POST",
 })
   .validator((input: unknown) =>
-    authInput.extend({
-      id: uuidSchema,
-      eventoId: uuidSchema,
-    }).parse(input),
+    authInput
+      .extend({
+        id: uuidSchema,
+        eventoId: uuidSchema,
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabase } = await getAdminClient(data);

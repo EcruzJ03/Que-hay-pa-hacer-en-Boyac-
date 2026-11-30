@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +7,7 @@ import {
   adminUpdateEventMediaOrder,
   adminRemoveEventMedia,
 } from "@/lib/api/events.functions";
+import { getServerErrorMessage } from "@/lib/api/error-message";
 
 /* =========================================================
    TIPOS
@@ -29,7 +29,6 @@ type MediaAsset = {
 
 type EventoMediaRelation = {
   id: string;
-  evento_id: string;
   media_id: string;
   orden: number;
   is_cover: boolean;
@@ -38,7 +37,6 @@ type EventoMediaRelation = {
 
 type MediaItem = {
   id: string;
-  evento_id: string;
   media_id: string;
   orden: number;
   is_cover: boolean;
@@ -50,12 +48,7 @@ type MediaItem = {
 
 type UploadPayload = {
   fileName: string;
-  mimeType:
-    | "image/png"
-    | "image/jpeg"
-    | "image/webp"
-    | "video/mp4"
-    | "video/webm";
+  mimeType: "image/png" | "image/jpeg" | "image/webp" | "video/mp4" | "video/webm";
   base64: string;
   durationSeconds: number | null;
 };
@@ -113,24 +106,14 @@ function videoDuration(file: File): Promise<number> {
 }
 
 async function validateUpload(file: File): Promise<UploadPayload> {
-  const allowed = [
-    "image/png",
-    "image/jpeg",
-    "image/webp",
-    "video/mp4",
-    "video/webm",
-  ] as const;
+  const allowed = ["image/png", "image/jpeg", "image/webp", "video/mp4", "video/webm"] as const;
 
   if (!allowed.includes(file.type as (typeof allowed)[number])) {
-    throw new Error(
-      "Formato no permitido. Usa PNG, JPG, WebP, MP4 o WebM.",
-    );
+    throw new Error("Formato no permitido. Usa PNG, JPG, WebP, MP4 o WebM.");
   }
 
   const isVideo = file.type.startsWith("video/");
-  const maxSize = isVideo
-    ? 25 * 1024 * 1024
-    : 8 * 1024 * 1024;
+  const maxSize = isVideo ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
 
   if (file.size === 0) {
     throw new Error("El archivo está vacío");
@@ -138,20 +121,13 @@ async function validateUpload(file: File): Promise<UploadPayload> {
 
   if (file.size > maxSize) {
     throw new Error(
-      isVideo
-        ? "El video debe pesar máximo 25 MB"
-        : "La imagen debe pesar máximo 8 MB",
+      isVideo ? "El video debe pesar máximo 25 MB" : "La imagen debe pesar máximo 8 MB",
     );
   }
 
-  const durationSeconds = isVideo
-    ? await videoDuration(file)
-    : null;
+  const durationSeconds = isVideo ? await videoDuration(file) : null;
 
-  if (
-    durationSeconds !== null &&
-    (!Number.isFinite(durationSeconds) || durationSeconds > 10)
-  ) {
+  if (durationSeconds !== null && (!Number.isFinite(durationSeconds) || durationSeconds > 10)) {
     throw new Error("El video debe durar máximo 10 segundos");
   }
 
@@ -167,9 +143,7 @@ async function validateUpload(file: File): Promise<UploadPayload> {
    NORMALIZACIÓN
    ========================================================= */
 
-function normalizeMedia(
-  relations: EventoMediaRelation[],
-): MediaItem[] {
+function normalizeMedia(relations: EventoMediaRelation[]): MediaItem[] {
   return relations
     .filter(
       (
@@ -180,7 +154,6 @@ function normalizeMedia(
     )
     .map((relation) => ({
       id: relation.id,
-      evento_id: relation.evento_id,
       media_id: relation.media_id,
       orden: relation.orden,
       is_cover: relation.is_cover,
@@ -218,9 +191,7 @@ export function EventoMediaManager({
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [items, setItems] = useState<MediaItem[]>(() =>
-    normalizeMedia(media),
-  );
+  const [items, setItems] = useState<MediaItem[]>(() => normalizeMedia(media));
 
   const [uploading, setUploading] = useState(false);
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -254,9 +225,7 @@ export function EventoMediaManager({
      SELECCIONAR ARCHIVO
      ======================================================= */
 
-  const handleFileSelection = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleFileSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
 
     setSelectedFile(file);
@@ -265,13 +234,7 @@ export function EventoMediaManager({
 
     if (!file) return;
 
-    const allowed = [
-      "image/png",
-      "image/jpeg",
-      "image/webp",
-      "video/mp4",
-      "video/webm",
-    ];
+    const allowed = ["image/png", "image/jpeg", "image/webp", "video/mp4", "video/webm"];
 
     if (!allowed.includes(file.type)) {
       toast.error("Formato de archivo no permitido");
@@ -280,9 +243,7 @@ export function EventoMediaManager({
       return;
     }
 
-    const maxSize = file.type.startsWith("video/")
-      ? 25 * 1024 * 1024
-      : 8 * 1024 * 1024;
+    const maxSize = file.type.startsWith("video/") ? 25 * 1024 * 1024 : 8 * 1024 * 1024;
 
     if (file.size === 0 || file.size > maxSize) {
       toast.error(
@@ -328,7 +289,6 @@ export function EventoMediaManager({
 
       const newItem: MediaItem = {
         id: result.id,
-        evento_id: eventoId,
         media_id: result.mediaId,
         orden: result.orden,
         is_cover: result.isCover,
@@ -338,9 +298,7 @@ export function EventoMediaManager({
         caption: caption.trim(),
       };
 
-      setItems((current) =>
-        [...current, newItem].sort((a, b) => a.orden - b.orden),
-      );
+      setItems((current) => [...current, newItem].sort((a, b) => a.orden - b.orden));
 
       setSelectedFile(null);
       setAltText("");
@@ -354,11 +312,7 @@ export function EventoMediaManager({
 
       await onChanged?.();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo subir la multimedia",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo subir la multimedia"));
     } finally {
       setUploading(false);
     }
@@ -391,11 +345,7 @@ export function EventoMediaManager({
 
       await onChanged?.();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo establecer la portada",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo establecer la portada"));
     } finally {
       setProcessingId(null);
     }
@@ -405,30 +355,22 @@ export function EventoMediaManager({
      CAMBIAR ORDEN
      ======================================================= */
 
-  const handleMove = async (
-    item: MediaItem,
-    direction: -1 | 1,
-  ) => {
-    const currentIndex = items.findIndex(
-      (mediaItem) => mediaItem.id === item.id,
-    );
+  const handleMove = async (item: MediaItem, direction: -1 | 1) => {
+    const currentIndex = items.findIndex((mediaItem) => mediaItem.id === item.id);
 
     const targetIndex = currentIndex + direction;
 
-    if (
-      currentIndex < 0 ||
-      targetIndex < 0 ||
-      targetIndex >= items.length
-    ) {
+    if (currentIndex < 0 || targetIndex < 0 || targetIndex >= items.length) {
       return;
     }
 
     const updated = [...items];
+    const currentItem = updated[currentIndex];
+    const targetItem = updated[targetIndex];
 
-    [updated[currentIndex], updated[targetIndex]] = [
-      updated[targetIndex],
-      updated[currentIndex],
-    ];
+    if (!currentItem || !targetItem) return;
+
+    [updated[currentIndex], updated[targetIndex]] = [targetItem, currentItem];
 
     const normalized = updated.map((mediaItem, index) => ({
       ...mediaItem,
@@ -451,6 +393,10 @@ export function EventoMediaManager({
 
       const otherItem = updated[currentIndex];
 
+      if (!otherItem) {
+        throw new Error("No se pudo identificar el archivo desplazado");
+      }
+
       await adminUpdateEventMediaOrder({
         data: {
           ...auth,
@@ -466,11 +412,7 @@ export function EventoMediaManager({
 
       await onChanged?.();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar el orden",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo actualizar el orden"));
     } finally {
       setProcessingId(null);
     }
@@ -511,11 +453,7 @@ export function EventoMediaManager({
 
       await onChanged?.();
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo retirar el archivo",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo retirar el archivo"));
     } finally {
       setProcessingId(null);
     }
@@ -571,9 +509,7 @@ export function EventoMediaManager({
             )}
 
             <div className="border-t p-3">
-              <p className="truncate text-sm font-medium">
-                {selectedFile.name}
-              </p>
+              <p className="truncate text-sm font-medium">{selectedFile.name}</p>
               <p className="text-xs text-muted-foreground">
                 {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
               </p>
@@ -618,9 +554,7 @@ export function EventoMediaManager({
       {/* ARCHIVOS ASOCIADOS */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h4 className="text-sm font-medium">
-            Archivos asociados
-          </h4>
+          <h4 className="text-sm font-medium">Archivos asociados</h4>
 
           <span className="rounded-full bg-secondary px-3 py-1 text-xs">
             {items.length} archivos
@@ -636,10 +570,7 @@ export function EventoMediaManager({
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {items.map((item, index) => (
-              <article
-                key={item.id}
-                className="overflow-hidden rounded-2xl border bg-card"
-              >
+              <article key={item.id} className="overflow-hidden rounded-2xl border bg-card">
                 <div className="relative aspect-video bg-secondary">
                   {item.media_type === "video" ? (
                     <video
@@ -679,9 +610,7 @@ export function EventoMediaManager({
                       {item.alt_text || "Sin texto alternativo"}
                     </p>
 
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Posición: {index + 1}
-                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">Posición: {index + 1}</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -699,10 +628,7 @@ export function EventoMediaManager({
                       type="button"
                       size="sm"
                       variant="outline"
-                      disabled={
-                        index === items.length - 1 ||
-                        processingId !== null
-                      }
+                      disabled={index === items.length - 1 || processingId !== null}
                       onClick={() => void handleMove(item, 1)}
                     >
                       ↓ Bajar
@@ -713,20 +639,18 @@ export function EventoMediaManager({
                     type="button"
                     size="sm"
                     variant={item.is_cover ? "secondary" : "outline"}
-                    block
+                    className="w-full"
                     disabled={item.is_cover || processingId !== null}
                     onClick={() => void handleSetCover(item)}
                   >
-                    {item.is_cover
-                      ? "Portada actual"
-                      : "Establecer como portada"}
+                    {item.is_cover ? "Portada actual" : "Establecer como portada"}
                   </Button>
 
                   <Button
                     type="button"
                     size="sm"
                     variant="destructive"
-                    block
+                    className="w-full"
                     disabled={processingId !== null}
                     onClick={() => void handleRemove(item)}
                   >

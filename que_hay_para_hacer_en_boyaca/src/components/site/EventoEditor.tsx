@@ -17,6 +17,7 @@ import {
   adminSaveEventFood,
   adminDeleteEventFood,
 } from "@/lib/api/events.functions";
+import { getServerErrorMessage } from "@/lib/api/error-message";
 
 /* =========================================================
    TIPOS
@@ -28,13 +29,7 @@ type SessionTokens = {
 };
 
 type ActivityType =
-  | "misa"
-  | "ruta_navidad"
-  | "musica"
-  | "celebracion"
-  | "pirotecnia"
-  | "juegos"
-  | "otro";
+  "misa" | "ruta_navidad" | "musica" | "celebracion" | "pirotecnia" | "juegos" | "otro";
 
 type EventoActivity = {
   id: string;
@@ -101,12 +96,7 @@ export type EventoAdmin = {
    ========================================================= */
 
 type EditorTab =
-  | "general"
-  | "imagenes"
-  | "actividades"
-  | "gastronomia"
-  | "informacion"
-  | "publicacion";
+  "general" | "imagenes" | "actividades" | "gastronomia" | "informacion" | "publicacion";
 
 const TABS: { id: EditorTab; label: string }[] = [
   { id: "general", label: "General" },
@@ -204,10 +194,11 @@ function TabButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${active
-        ? "bg-primary text-primary-foreground"
-        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-        }`}
+      className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
+        active
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+      }`}
     >
       {children}
     </button>
@@ -241,9 +232,7 @@ export function EventoEditor({
 }) {
   const [activeTab, setActiveTab] = useState<EditorTab>("general");
 
-  const [eventId, setEventId] = useState<string | null>(
-    evento?.id ?? null,
-  );
+  const [eventId, setEventId] = useState<string | null>(evento?.id ?? null);
 
   const [saving, setSaving] = useState(false);
 
@@ -252,66 +241,43 @@ export function EventoEditor({
   const [municipio, setMunicipio] = useState(evento?.municipio ?? "");
   const [slug, setSlug] = useState(evento?.slug ?? "");
   const [destinoId, setDestinoId] = useState(evento?.destino_id ?? "");
-  const [fechaInicio, setFechaInicio] = useState(
-    evento?.fecha_inicio ?? "",
-  );
+  const [fechaInicio, setFechaInicio] = useState(evento?.fecha_inicio ?? "");
   const [fechaFin, setFechaFin] = useState(evento?.fecha_fin ?? "");
 
   // INFORMACIÓN COMPLEMENTARIA
   const [resumen, setResumen] = useState(evento?.resumen ?? "");
-  const [descripcion, setDescripcion] = useState(
-    evento?.descripcion ?? "",
-  );
+  const [descripcion, setDescripcion] = useState(evento?.descripcion ?? "");
   const [honor, setHonor] = useState(evento?.honor ?? "");
-  const [artistasText, setArtistasText] = useState(
-    evento?.artistas_posibles.join(", ") ?? "",
-  );
+  const [artistasText, setArtistasText] = useState(evento?.artistas_posibles.join(", ") ?? "");
 
   // PUBLICACIÓN
-  const [esNoVerificado, setEsNoVerificado] = useState(
-    evento?.es_no_verificado ?? true,
-  );
-  const [publicado, setPublicado] = useState(
-    evento?.publicado ?? false,
-  );
+  const [esNoVerificado, setEsNoVerificado] = useState(evento?.es_no_verificado ?? true);
+  const [publicado, setPublicado] = useState(evento?.publicado ?? false);
 
   // ACTIVIDADES
-  const [activities, setActivities] = useState<EventoActivity[]>(
-    evento?.evento_actividades ?? [],
-  );
-  const [editingActivity, setEditingActivity] =
-    useState<EventoActivity | null>(null);
+  const [activities, setActivities] = useState<EventoActivity[]>(evento?.evento_actividades ?? []);
+  const [editingActivity, setEditingActivity] = useState<EventoActivity | null>(null);
 
   const [activityTitle, setActivityTitle] = useState("");
-  const [activityDate, setActivityDate] = useState(
-    evento?.fecha_inicio ?? "",
-  );
+  const [activityDate, setActivityDate] = useState(evento?.fecha_inicio ?? "");
   const [activityStart, setActivityStart] = useState("18:00");
   const [activityEnd, setActivityEnd] = useState("");
-  const [activityType, setActivityType] =
-    useState<ActivityType>("otro");
+  const [activityType, setActivityType] = useState<ActivityType>("otro");
   const [activityPlace, setActivityPlace] = useState("");
   const [activityDescription, setActivityDescription] = useState("");
   const [activityPrice, setActivityPrice] = useState("");
-  const [activityPriceOfficial, setActivityPriceOfficial] =
-    useState(false);
-  const [activityPriceLabel, setActivityPriceLabel] =
-    useState("Por confirmar");
+  const [activityPriceOfficial, setActivityPriceOfficial] = useState(false);
+  const [activityPriceLabel, setActivityPriceLabel] = useState("Por confirmar");
 
   // GASTRONOMÍA
-  const [foods, setFoods] = useState<EventoFood[]>(
-    evento?.evento_comidas ?? [],
-  );
-  const [editingFood, setEditingFood] = useState<EventoFood | null>(
-    null,
-  );
+  const [foods, setFoods] = useState<EventoFood[]>(evento?.evento_comidas ?? []);
+  const [editingFood, setEditingFood] = useState<EventoFood | null>(null);
 
   const [foodName, setFoodName] = useState("");
   const [foodDescription, setFoodDescription] = useState("");
   const [foodPrice, setFoodPrice] = useState("");
   const [foodPriceOfficial, setFoodPriceOfficial] = useState(false);
-  const [foodPriceLabel, setFoodPriceLabel] =
-    useState("Precio por confirmar");
+  const [foodPriceLabel, setFoodPriceLabel] = useState("Precio por confirmar");
   const [foodVendor, setFoodVendor] = useState("");
 
   /* =========================================================
@@ -322,9 +288,7 @@ export function EventoEditor({
     const auth = getTokens(session);
 
     if (fechaFin < fechaInicio) {
-      throw new Error(
-        "La fecha final no puede ser anterior a la inicial",
-      );
+      throw new Error("La fecha final no puede ser anterior a la inicial");
     }
 
     const saved = await adminSaveEvent({
@@ -360,22 +324,14 @@ export function EventoEditor({
     try {
       const saved = await saveEvent();
 
-      toast.success(
-        evento ? "Evento actualizado" : "Evento creado correctamente",
-      );
+      toast.success(evento ? "Evento actualizado" : "Evento creado correctamente");
 
       if (!eventId) {
         setEventId(saved.id);
-        toast.info(
-          "Ya puedes agregar actividades y gastronomía al evento",
-        );
+        toast.info("Ya puedes agregar actividades y gastronomía al evento");
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar el evento",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo guardar el evento"));
     } finally {
       setSaving(false);
     }
@@ -408,11 +364,7 @@ export function EventoEditor({
     setActivityType(activity.tipo);
     setActivityPlace(activity.lugar);
     setActivityDescription(activity.descripcion);
-    setActivityPrice(
-      activity.precio_cop === null
-        ? ""
-        : String(activity.precio_cop),
-    );
+    setActivityPrice(activity.precio_cop === null ? "" : String(activity.precio_cop));
     setActivityPriceOfficial(activity.precio_es_oficial);
     setActivityPriceLabel(activity.precio_etiqueta);
   };
@@ -442,9 +394,7 @@ export function EventoEditor({
           tipo: activityType,
           lugar: activityPlace,
           descripcion: activityDescription,
-          precioCop: activityPrice.trim()
-            ? Number(activityPrice)
-            : null,
+          precioCop: activityPrice.trim() ? Number(activityPrice) : null,
           precioEsOficial: activityPriceOfficial,
           precioEtiqueta: activityPriceLabel,
           orden: editingActivity?.orden ?? activities.length,
@@ -455,11 +405,7 @@ export function EventoEditor({
         const exists = current.some((item) => item.id === saved.id);
 
         if (exists) {
-          return current.map((item) =>
-            item.id === saved.id
-              ? (saved as EventoActivity)
-              : item,
-          );
+          return current.map((item) => (item.id === saved.id ? (saved as EventoActivity) : item));
         }
 
         return [...current, saved as EventoActivity];
@@ -468,11 +414,7 @@ export function EventoEditor({
       resetActivityForm();
       toast.success("Actividad guardada");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar la actividad",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo guardar la actividad"));
     } finally {
       setSaving(false);
     }
@@ -494,9 +436,7 @@ export function EventoEditor({
         },
       });
 
-      setActivities((current) =>
-        current.filter((item) => item.id !== activity.id),
-      );
+      setActivities((current) => current.filter((item) => item.id !== activity.id));
 
       if (editingActivity?.id === activity.id) {
         resetActivityForm();
@@ -504,11 +444,7 @@ export function EventoEditor({
 
       toast.success("Actividad eliminada");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo eliminar la actividad",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo eliminar la actividad"));
     }
   };
 
@@ -530,9 +466,7 @@ export function EventoEditor({
     setEditingFood(food);
     setFoodName(food.nombre);
     setFoodDescription(food.descripcion);
-    setFoodPrice(
-      food.precio_cop === null ? "" : String(food.precio_cop),
-    );
+    setFoodPrice(food.precio_cop === null ? "" : String(food.precio_cop));
     setFoodPriceOfficial(food.precio_es_oficial);
     setFoodPriceLabel(food.precio_etiqueta);
     setFoodVendor(food.vendedor);
@@ -568,9 +502,7 @@ export function EventoEditor({
         const exists = current.some((item) => item.id === saved.id);
 
         if (exists) {
-          return current.map((item) =>
-            item.id === saved.id ? (saved as EventoFood) : item,
-          );
+          return current.map((item) => (item.id === saved.id ? (saved as EventoFood) : item));
         }
 
         return [...current, saved as EventoFood];
@@ -579,11 +511,7 @@ export function EventoEditor({
       resetFoodForm();
       toast.success("Producto gastronómico guardado");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo guardar el producto",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo guardar el producto"));
     } finally {
       setSaving(false);
     }
@@ -605,9 +533,7 @@ export function EventoEditor({
         },
       });
 
-      setFoods((current) =>
-        current.filter((item) => item.id !== food.id),
-      );
+      setFoods((current) => current.filter((item) => item.id !== food.id));
 
       if (editingFood?.id === food.id) {
         resetFoodForm();
@@ -615,11 +541,7 @@ export function EventoEditor({
 
       toast.success("Producto eliminado");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudo eliminar el producto",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudo eliminar el producto"));
     }
   };
 
@@ -635,11 +557,7 @@ export function EventoEditor({
       await onSaved();
       toast.success("Cambios guardados correctamente");
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudieron guardar los cambios",
-      );
+      toast.error(getServerErrorMessage(error, "No se pudieron guardar los cambios"));
     } finally {
       setSaving(false);
     }
@@ -653,9 +571,7 @@ export function EventoEditor({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>
-            {evento ? "Editar evento" : "Crear evento"}
-          </DialogTitle>
+          <DialogTitle>{evento ? "Editar evento" : "Crear evento"}</DialogTitle>
 
           <DialogDescription>
             Administra la información, programación y contenido del evento.
@@ -680,10 +596,7 @@ export function EventoEditor({
 
         {/* GENERAL */}
         {activeTab === "general" && (
-          <form
-            onSubmit={handleSaveEvent}
-            className="space-y-4 py-2"
-          >
+          <form onSubmit={handleSaveEvent} className="space-y-4 py-2">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label="Título del evento"
@@ -743,8 +656,8 @@ export function EventoEditor({
             </div>
 
             <p className="text-xs text-muted-foreground">
-              El ID del destino es opcional. Si se proporciona, debe
-              corresponder a un destino existente en Supabase.
+              El ID del destino es opcional. Si se proporciona, debe corresponder a un destino
+              existente en Supabase.
             </p>
 
             <Button type="submit" disabled={saving}>
@@ -756,11 +669,7 @@ export function EventoEditor({
         {/* IMÁGENES */}
         {eventId ? (
           <section
-            className={
-              activeTab === "imagenes"
-                ? "space-y-4 py-3"
-                : "hidden"
-            }
+            className={activeTab === "imagenes" ? "space-y-4 py-3" : "hidden"}
             aria-hidden={activeTab !== "imagenes"}
           >
             <EventoMediaManager
@@ -781,14 +690,11 @@ export function EventoEditor({
 
               <div className="rounded-2xl border border-dashed p-6 text-center">
                 <p className="text-sm text-muted-foreground">
-                  Guarda primero la información general del evento
-                  para habilitar la carga de imágenes.
+                  Guarda primero la información general del evento para habilitar la carga de
+                  imágenes.
                 </p>
 
-                <Button
-                  type="button"
-                  onClick={() => setActiveTab("general")}
-                >
+                <Button type="button" onClick={() => setActiveTab("general")}>
                   Ir a información general
                 </Button>
               </div>
@@ -812,10 +718,7 @@ export function EventoEditor({
               </p>
             )}
 
-            <form
-              onSubmit={handleSaveActivity}
-              className="space-y-3 rounded-2xl border p-4"
-            >
+            <form onSubmit={handleSaveActivity} className="space-y-3 rounded-2xl border p-4">
               <h4 className="text-sm font-medium">
                 {editingActivity ? "Editar actividad" : "Nueva actividad"}
               </h4>
@@ -841,9 +744,7 @@ export function EventoEditor({
                   Tipo de actividad
                   <select
                     value={activityType}
-                    onChange={(event) =>
-                      setActivityType(event.target.value as ActivityType)
-                    }
+                    onChange={(event) => setActivityType(event.target.value as ActivityType)}
                     className="mt-1 w-full rounded-xl border bg-background p-3"
                   >
                     <option value="misa">Misa</option>
@@ -905,18 +806,13 @@ export function EventoEditor({
                 <input
                   type="checkbox"
                   checked={activityPriceOfficial}
-                  onChange={(event) =>
-                    setActivityPriceOfficial(event.target.checked)
-                  }
+                  onChange={(event) => setActivityPriceOfficial(event.target.checked)}
                 />
                 Precio confirmado como oficial
               </label>
 
               <div className="flex flex-wrap gap-2">
-                <Button
-                  type="submit"
-                  disabled={saving || !eventId}
-                >
+                <Button type="submit" disabled={saving || !eventId}>
                   {saving
                     ? "Guardando…"
                     : editingActivity
@@ -925,11 +821,7 @@ export function EventoEditor({
                 </Button>
 
                 {editingActivity && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetActivityForm}
-                  >
+                  <Button type="button" variant="outline" onClick={resetActivityForm}>
                     Cancelar edición
                   </Button>
                 )}
@@ -946,9 +838,7 @@ export function EventoEditor({
                     <p className="font-medium">{activity.titulo}</p>
                     <p className="text-xs text-muted-foreground">
                       {activity.fecha} · {activity.hora_inicio.slice(0, 5)}
-                      {activity.hora_fin
-                        ? ` a ${activity.hora_fin.slice(0, 5)}`
-                        : ""}
+                      {activity.hora_fin ? ` a ${activity.hora_fin.slice(0, 5)}` : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatPrice(activity.precio_cop)}
@@ -1002,10 +892,7 @@ export function EventoEditor({
               </p>
             )}
 
-            <form
-              onSubmit={handleSaveFood}
-              className="space-y-3 rounded-2xl border p-4"
-            >
+            <form onSubmit={handleSaveFood} className="space-y-3 rounded-2xl border p-4">
               <h4 className="text-sm font-medium">
                 {editingFood ? "Editar producto" : "Nuevo producto"}
               </h4>
@@ -1053,28 +940,18 @@ export function EventoEditor({
                 <input
                   type="checkbox"
                   checked={foodPriceOfficial}
-                  onChange={(event) =>
-                    setFoodPriceOfficial(event.target.checked)
-                  }
+                  onChange={(event) => setFoodPriceOfficial(event.target.checked)}
                 />
                 Precio confirmado como oficial
               </label>
 
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={saving || !eventId}>
-                  {saving
-                    ? "Guardando…"
-                    : editingFood
-                      ? "Actualizar producto"
-                      : "Agregar producto"}
+                  {saving ? "Guardando…" : editingFood ? "Actualizar producto" : "Agregar producto"}
                 </Button>
 
                 {editingFood && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetFoodForm}
-                  >
+                  <Button type="button" variant="outline" onClick={resetFoodForm}>
                     Cancelar edición
                   </Button>
                 )}
@@ -1092,9 +969,7 @@ export function EventoEditor({
                     <p className="text-xs text-muted-foreground">
                       {food.vendedor || "Vendedor sin especificar"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatPrice(food.precio_cop)}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{formatPrice(food.precio_cop)}</p>
                   </div>
 
                   <div className="flex gap-2">
@@ -1134,8 +1009,7 @@ export function EventoEditor({
             <div>
               <h3 className="font-medium">Información complementaria</h3>
               <p className="text-sm text-muted-foreground">
-                Contenido descriptivo que se mostrará en la información
-                pública del evento.
+                Contenido descriptivo que se mostrará en la información pública del evento.
               </p>
             </div>
 
@@ -1178,11 +1052,7 @@ export function EventoEditor({
                 void saveEvent()
                   .then(() => toast.success("Información actualizada"))
                   .catch((error: unknown) =>
-                    toast.error(
-                      error instanceof Error
-                        ? error.message
-                        : "No se pudo guardar la información",
-                    ),
+                    toast.error(getServerErrorMessage(error, "No se pudo guardar la información")),
                   )
                   .finally(() => setSaving(false));
               }}
@@ -1206,19 +1076,14 @@ export function EventoEditor({
               <input
                 type="checkbox"
                 checked={esNoVerificado}
-                onChange={(event) =>
-                  setEsNoVerificado(event.target.checked)
-                }
+                onChange={(event) => setEsNoVerificado(event.target.checked)}
                 className="mt-1"
               />
 
               <span>
-                <span className="block text-sm font-medium">
-                  Evento no verificado
-                </span>
+                <span className="block text-sm font-medium">Evento no verificado</span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  Indica que la información del evento todavía no ha sido
-                  confirmada oficialmente.
+                  Indica que la información del evento todavía no ha sido confirmada oficialmente.
                 </span>
               </span>
             </label>
@@ -1232,55 +1097,35 @@ export function EventoEditor({
               />
 
               <span>
-                <span className="block text-sm font-medium">
-                  Publicar evento
-                </span>
+                <span className="block text-sm font-medium">Publicar evento</span>
                 <span className="mt-1 block text-xs text-muted-foreground">
-                  Permite que el evento sea visible mediante la consulta
-                  pública, siempre que cumpla las condiciones de lectura
-                  existentes.
+                  Permite que el evento sea visible mediante la consulta pública, siempre que cumpla
+                  las condiciones de lectura existentes.
                 </span>
               </span>
             </label>
 
             <div className="rounded-xl bg-secondary p-4 text-sm">
               <p>
-                Estado:{" "}
-                <strong>
-                  {publicado ? "Publicado" : "Borrador"}
-                </strong>
+                Estado: <strong>{publicado ? "Publicado" : "Borrador"}</strong>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Verificación:{" "}
-                {esNoVerificado ? "Pendiente de confirmar" : "Verificado"}
+                Verificación: {esNoVerificado ? "Pendiente de confirmar" : "Verificado"}
               </p>
             </div>
 
-            <Button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleFinish()}
-            >
+            <Button type="button" disabled={saving} onClick={() => void handleFinish()}>
               {saving ? "Guardando…" : "Guardar y finalizar"}
             </Button>
           </section>
         )}
 
         <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={saving}
-          >
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cerrar
           </Button>
 
-          <Button
-            type="button"
-            onClick={() => void handleFinish()}
-            disabled={saving}
-          >
+          <Button type="button" onClick={() => void handleFinish()} disabled={saving}>
             {saving ? "Guardando…" : "Guardar cambios"}
           </Button>
         </DialogFooter>
