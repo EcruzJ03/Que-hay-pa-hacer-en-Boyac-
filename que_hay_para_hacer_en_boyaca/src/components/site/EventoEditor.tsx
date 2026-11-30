@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { EventoMediaManager } from "@/components/site/EventoMediaManager";
 import {
   Dialog,
   DialogContent,
@@ -203,11 +204,10 @@ function TabButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${
-        active
+      className={`shrink-0 rounded-xl px-3 py-2 text-sm transition ${active
           ? "bg-primary text-primary-foreground"
           : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-      }`}
+        }`}
     >
       {children}
     </button>
@@ -759,532 +759,564 @@ export function EventoEditor({
         )}
 
         {/* IMÁGENES */}
-        {activeTab === "imagenes" && (
-          <section className="space-y-4 py-3">
-            <div>
-              <h3 className="font-medium">Multimedia del evento</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Las imágenes y videos se administrarán mediante el gestor
-                multimedia del evento.
-              </p>
-            </div>
+        {eventId ? (
+          <section
+            className={
+              activeTab === "imagenes"
+                ? "space-y-4 py-3"
+                : "hidden"
+            }
+            aria-hidden={activeTab !== "imagenes"}
+          >
+            <EventoMediaManager
+              eventoId={eventId}
+              session={session}
+              media={evento?.evento_media ?? []}
+            />
+          </section>
+        ) : (
+          activeTab === "imagenes" && (
+            <section className="space-y-4 py-3">
+              <div>
+                <h3 className="font-medium">Multimedia del evento</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Adjunta fotografías y selecciona la portada del evento.
+                </p>
+              </div>
 
-            {!eventId ? (
               <div className="rounded-2xl border border-dashed p-6 text-center">
                 <p className="text-sm text-muted-foreground">
-                  Guarda primero el evento para poder asociarle imágenes
-                  y videos.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed p-6">
-                <p className="text-sm text-muted-foreground">
-                  El evento ya está creado. La gestión de archivos,
-                  portadas, orden y asociaciones se conectará con
-                  `EventoMediaManager.tsx` en el siguiente paso.
+                  Guarda primero la información general del evento
+                  para habilitar la carga de imágenes.
                 </p>
 
-                <p className="mt-2 text-xs text-muted-foreground">
-                  ID del evento: {eventId}
-                </p>
-
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Archivos asociados: {evento?.evento_media.length ?? 0}
-                </p>
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* ACTIVIDADES */}
-        {activeTab === "actividades" && (
-          <section className="space-y-5 py-2">
-            <div>
-              <h3 className="font-medium">Programación de actividades</h3>
-              <p className="text-sm text-muted-foreground">
-                Registra horarios, lugares y precios de las actividades.
-              </p>
-            </div>
-
-            {!eventId && (
-              <p className="rounded-xl bg-secondary p-3 text-sm">
-                Primero guarda el evento en la pestaña General.
-              </p>
-            )}
-
-            <form
-              onSubmit={handleSaveActivity}
-              className="space-y-3 rounded-2xl border p-4"
-            >
-              <h4 className="text-sm font-medium">
-                {editingActivity ? "Editar actividad" : "Nueva actividad"}
-              </h4>
-
-              <Field
-                label="Nombre de la actividad"
-                value={activityTitle}
-                onChange={setActivityTitle}
-                required
-                maxLength={180}
-              />
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label="Fecha"
-                  type="date"
-                  value={activityDate}
-                  onChange={setActivityDate}
-                  required
-                />
-
-                <label className="block text-sm">
-                  Tipo de actividad
-                  <select
-                    value={activityType}
-                    onChange={(event) =>
-                      setActivityType(event.target.value as ActivityType)
-                    }
-                    className="mt-1 w-full rounded-xl border bg-background p-3"
-                  >
-                    <option value="misa">Misa</option>
-                    <option value="ruta_navidad">Ruta navideña</option>
-                    <option value="musica">Música</option>
-                    <option value="celebracion">Celebración</option>
-                    <option value="pirotecnia">Pirotecnia</option>
-                    <option value="juegos">Juegos</option>
-                    <option value="otro">Otro</option>
-                  </select>
-                </label>
-
-                <Field
-                  label="Hora de inicio"
-                  type="time"
-                  value={activityStart}
-                  onChange={setActivityStart}
-                  required
-                />
-
-                <Field
-                  label="Hora de finalización (opcional)"
-                  type="time"
-                  value={activityEnd}
-                  onChange={setActivityEnd}
-                />
-
-                <Field
-                  label="Lugar"
-                  value={activityPlace}
-                  onChange={setActivityPlace}
-                  maxLength={250}
-                />
-
-                <Field
-                  label="Precio en COP (opcional)"
-                  type="number"
-                  value={activityPrice}
-                  onChange={setActivityPrice}
-                  placeholder="Ej. 15000"
-                />
-              </div>
-
-              <TextAreaField
-                label="Descripción"
-                value={activityDescription}
-                onChange={setActivityDescription}
-                maxLength={1000}
-              />
-
-              <Field
-                label="Etiqueta del precio"
-                value={activityPriceLabel}
-                onChange={setActivityPriceLabel}
-                maxLength={180}
-              />
-
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={activityPriceOfficial}
-                  onChange={(event) =>
-                    setActivityPriceOfficial(event.target.checked)
-                  }
-                />
-                Precio confirmado como oficial
-              </label>
-
-              <div className="flex flex-wrap gap-2">
                 <Button
-                  type="submit"
-                  disabled={saving || !eventId}
+                  type="button"
+                  onClick={() => setActiveTab("general")}
                 >
-                  {saving
-                    ? "Guardando…"
-                    : editingActivity
-                      ? "Actualizar actividad"
-                      : "Agregar actividad"}
+                  Ir a información general
                 </Button>
-
-                {editingActivity && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetActivityForm}
-                  >
-                    Cancelar edición
-                  </Button>
-                )}
               </div>
-            </form>
-
-            <div className="space-y-2">
-              {activities.map((activity) => (
-                <article
-                  key={activity.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium">{activity.titulo}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {activity.fecha} · {activity.hora_inicio.slice(0, 5)}
-                      {activity.hora_fin
-                        ? ` a ${activity.hora_fin.slice(0, 5)}`
-                        : ""}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatPrice(activity.precio_cop)}
-                    </p>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => editActivity(activity)}
-                    >
-                      Editar
-                    </Button>
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => void handleDeleteActivity(activity)}
-                    >
-                      Eliminar
-                    </Button>
-                  </div>
-                </article>
-              ))}
-
-              {activities.length === 0 && (
-                <p className="py-5 text-center text-sm text-muted-foreground">
-                  Todavía no hay actividades registradas.
-                </p>
-              )}
-            </div>
-          </section>
+            </section>
+          )
         )}
 
-        {/* GASTRONOMÍA */}
-        {activeTab === "gastronomia" && (
-          <section className="space-y-5 py-2">
-            <div>
-              <h3 className="font-medium">Gastronomía del evento</h3>
-              <p className="text-sm text-muted-foreground">
-                Registra comidas, precios y vendedores disponibles.
-              </p>
-            </div>
+        {!eventId ? (
+          <div className="rounded-2xl border border-dashed p-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              Guarda primero el evento para poder asociarle imágenes
+              y videos.
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed p-6">
+            <p className="text-sm text-muted-foreground">
+              El evento ya está creado. La gestión de archivos,
+              portadas, orden y asociaciones se conectará con
+              `EventoMediaManager.tsx` en el siguiente paso.
+            </p>
 
-            {!eventId && (
-              <p className="rounded-xl bg-secondary p-3 text-sm">
-                Primero guarda el evento en la pestaña General.
-              </p>
-            )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              ID del evento: {eventId}
+            </p>
 
-            <form
-              onSubmit={handleSaveFood}
-              className="space-y-3 rounded-2xl border p-4"
-            >
-              <h4 className="text-sm font-medium">
-                {editingFood ? "Editar producto" : "Nuevo producto"}
-              </h4>
-
-              <Field
-                label="Nombre del producto"
-                value={foodName}
-                onChange={setFoodName}
-                required
-                maxLength={180}
-              />
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label="Precio en COP (opcional)"
-                  type="number"
-                  value={foodPrice}
-                  onChange={setFoodPrice}
-                  placeholder="Ej. 12000"
-                />
-
-                <Field
-                  label="Vendedor"
-                  value={foodVendor}
-                  onChange={setFoodVendor}
-                  maxLength={180}
-                />
-              </div>
-
-              <TextAreaField
-                label="Descripción"
-                value={foodDescription}
-                onChange={setFoodDescription}
-                maxLength={500}
-              />
-
-              <Field
-                label="Etiqueta del precio"
-                value={foodPriceLabel}
-                onChange={setFoodPriceLabel}
-                maxLength={180}
-              />
-
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={foodPriceOfficial}
-                  onChange={(event) =>
-                    setFoodPriceOfficial(event.target.checked)
-                  }
-                />
-                Precio confirmado como oficial
-              </label>
-
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={saving || !eventId}>
-                  {saving
-                    ? "Guardando…"
-                    : editingFood
-                      ? "Actualizar producto"
-                      : "Agregar producto"}
-                </Button>
-
-                {editingFood && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetFoodForm}
-                  >
-                    Cancelar edición
-                  </Button>
-                )}
-              </div>
-            </form>
-
-            <div className="space-y-2">
-              {foods.map((food) => (
-                <article
-                  key={food.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium">{food.nombre}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {food.vendedor || "Vendedor sin especificar"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatPrice(food.precio_cop)}
-                    </p>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => editFood(food)}
-                    >
-                      Editar
-                    </Button>
-
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => void handleDeleteFood(food)}
-                    >
-                      Eliminar
-                    </Button>
-                  </div>
-                </article>
-              ))}
-
-              {foods.length === 0 && (
-                <p className="py-5 text-center text-sm text-muted-foreground">
-                  Todavía no hay productos gastronómicos registrados.
-                </p>
-              )}
-            </div>
-          </section>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Archivos asociados: {evento?.evento_media.length ?? 0}
+            </p>
+          </div>
+        )}
+      </section>
         )}
 
-        {/* INFORMACIÓN */}
-        {activeTab === "informacion" && (
-          <section className="space-y-4 py-2">
-            <div>
-              <h3 className="font-medium">Información complementaria</h3>
-              <p className="text-sm text-muted-foreground">
-                Contenido descriptivo que se mostrará en la información
-                pública del evento.
-              </p>
-            </div>
+      {/* ACTIVIDADES */}
+      {activeTab === "actividades" && (
+        <section className="space-y-5 py-2">
+          <div>
+            <h3 className="font-medium">Programación de actividades</h3>
+            <p className="text-sm text-muted-foreground">
+              Registra horarios, lugares y precios de las actividades.
+            </p>
+          </div>
 
-            <TextAreaField
-              label="Resumen"
-              value={resumen}
-              onChange={setResumen}
-              maxLength={500}
-              rows={3}
+          {!eventId && (
+            <p className="rounded-xl bg-secondary p-3 text-sm">
+              Primero guarda el evento en la pestaña General.
+            </p>
+          )}
+
+          <form
+            onSubmit={handleSaveActivity}
+            className="space-y-3 rounded-2xl border p-4"
+          >
+            <h4 className="text-sm font-medium">
+              {editingActivity ? "Editar actividad" : "Nueva actividad"}
+            </h4>
+
+            <Field
+              label="Nombre de la actividad"
+              value={activityTitle}
+              onChange={setActivityTitle}
+              required
+              maxLength={180}
             />
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Fecha"
+                type="date"
+                value={activityDate}
+                onChange={setActivityDate}
+                required
+              />
+
+              <label className="block text-sm">
+                Tipo de actividad
+                <select
+                  value={activityType}
+                  onChange={(event) =>
+                    setActivityType(event.target.value as ActivityType)
+                  }
+                  className="mt-1 w-full rounded-xl border bg-background p-3"
+                >
+                  <option value="misa">Misa</option>
+                  <option value="ruta_navidad">Ruta navideña</option>
+                  <option value="musica">Música</option>
+                  <option value="celebracion">Celebración</option>
+                  <option value="pirotecnia">Pirotecnia</option>
+                  <option value="juegos">Juegos</option>
+                  <option value="otro">Otro</option>
+                </select>
+              </label>
+
+              <Field
+                label="Hora de inicio"
+                type="time"
+                value={activityStart}
+                onChange={setActivityStart}
+                required
+              />
+
+              <Field
+                label="Hora de finalización (opcional)"
+                type="time"
+                value={activityEnd}
+                onChange={setActivityEnd}
+              />
+
+              <Field
+                label="Lugar"
+                value={activityPlace}
+                onChange={setActivityPlace}
+                maxLength={250}
+              />
+
+              <Field
+                label="Precio en COP (opcional)"
+                type="number"
+                value={activityPrice}
+                onChange={setActivityPrice}
+                placeholder="Ej. 15000"
+              />
+            </div>
+
             <TextAreaField
-              label="Descripción completa"
-              value={descripcion}
-              onChange={setDescripcion}
-              maxLength={5000}
-              rows={7}
+              label="Descripción"
+              value={activityDescription}
+              onChange={setActivityDescription}
+              maxLength={1000}
             />
 
             <Field
-              label="Honor o reconocimiento"
-              value={honor}
-              onChange={setHonor}
-              maxLength={300}
-              placeholder="Información adicional del evento"
+              label="Etiqueta del precio"
+              value={activityPriceLabel}
+              onChange={setActivityPriceLabel}
+              maxLength={180}
             />
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={activityPriceOfficial}
+                onChange={(event) =>
+                  setActivityPriceOfficial(event.target.checked)
+                }
+              />
+              Precio confirmado como oficial
+            </label>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                disabled={saving || !eventId}
+              >
+                {saving
+                  ? "Guardando…"
+                  : editingActivity
+                    ? "Actualizar actividad"
+                    : "Agregar actividad"}
+              </Button>
+
+              {editingActivity && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={resetActivityForm}
+                >
+                  Cancelar edición
+                </Button>
+              )}
+            </div>
+          </form>
+
+          <div className="space-y-2">
+            {activities.map((activity) => (
+              <article
+                key={activity.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">{activity.titulo}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {activity.fecha} · {activity.hora_inicio.slice(0, 5)}
+                    {activity.hora_fin
+                      ? ` a ${activity.hora_fin.slice(0, 5)}`
+                      : ""}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatPrice(activity.precio_cop)}
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => editActivity(activity)}
+                  >
+                    Editar
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => void handleDeleteActivity(activity)}
+                  >
+                    Eliminar
+                  </Button>
+                </div>
+              </article>
+            ))}
+
+            {activities.length === 0 && (
+              <p className="py-5 text-center text-sm text-muted-foreground">
+                Todavía no hay actividades registradas.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* GASTRONOMÍA */}
+      {activeTab === "gastronomia" && (
+        <section className="space-y-5 py-2">
+          <div>
+            <h3 className="font-medium">Gastronomía del evento</h3>
+            <p className="text-sm text-muted-foreground">
+              Registra comidas, precios y vendedores disponibles.
+            </p>
+          </div>
+
+          {!eventId && (
+            <p className="rounded-xl bg-secondary p-3 text-sm">
+              Primero guarda el evento en la pestaña General.
+            </p>
+          )}
+
+          <form
+            onSubmit={handleSaveFood}
+            className="space-y-3 rounded-2xl border p-4"
+          >
+            <h4 className="text-sm font-medium">
+              {editingFood ? "Editar producto" : "Nuevo producto"}
+            </h4>
+
+            <Field
+              label="Nombre del producto"
+              value={foodName}
+              onChange={setFoodName}
+              required
+              maxLength={180}
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Precio en COP (opcional)"
+                type="number"
+                value={foodPrice}
+                onChange={setFoodPrice}
+                placeholder="Ej. 12000"
+              />
+
+              <Field
+                label="Vendedor"
+                value={foodVendor}
+                onChange={setFoodVendor}
+                maxLength={180}
+              />
+            </div>
 
             <TextAreaField
-              label="Artistas posibles (separados por coma)"
-              value={artistasText}
-              onChange={setArtistasText}
-              rows={3}
+              label="Descripción"
+              value={foodDescription}
+              onChange={setFoodDescription}
+              maxLength={500}
             />
 
-            <Button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                setSaving(true);
-                void saveEvent()
-                  .then(() => toast.success("Información actualizada"))
-                  .catch((error: unknown) =>
-                    toast.error(
-                      error instanceof Error
-                        ? error.message
-                        : "No se pudo guardar la información",
-                    ),
-                  )
-                  .finally(() => setSaving(false));
-              }}
-            >
-              {saving ? "Guardando…" : "Guardar información"}
-            </Button>
-          </section>
-        )}
+            <Field
+              label="Etiqueta del precio"
+              value={foodPriceLabel}
+              onChange={setFoodPriceLabel}
+              maxLength={180}
+            />
 
-        {/* PUBLICACIÓN */}
-        {activeTab === "publicacion" && (
-          <section className="space-y-5 py-3">
-            <div>
-              <h3 className="font-medium">Estado de publicación</h3>
-              <p className="text-sm text-muted-foreground">
-                Controla si el evento puede aparecer en el contenido público.
-              </p>
-            </div>
-
-            <label className="flex items-start gap-3 rounded-2xl border p-4">
+            <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                checked={esNoVerificado}
+                checked={foodPriceOfficial}
                 onChange={(event) =>
-                  setEsNoVerificado(event.target.checked)
+                  setFoodPriceOfficial(event.target.checked)
                 }
-                className="mt-1"
               />
-
-              <span>
-                <span className="block text-sm font-medium">
-                  Evento no verificado
-                </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Indica que la información del evento todavía no ha sido
-                  confirmada oficialmente.
-                </span>
-              </span>
+              Precio confirmado como oficial
             </label>
 
-            <label className="flex items-start gap-3 rounded-2xl border p-4">
-              <input
-                type="checkbox"
-                checked={publicado}
-                onChange={(event) => setPublicado(event.target.checked)}
-                className="mt-1"
-              />
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" disabled={saving || !eventId}>
+                {saving
+                  ? "Guardando…"
+                  : editingFood
+                    ? "Actualizar producto"
+                    : "Agregar producto"}
+              </Button>
 
-              <span>
-                <span className="block text-sm font-medium">
-                  Publicar evento
-                </span>
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Permite que el evento sea visible mediante la consulta
-                  pública, siempre que cumpla las condiciones de lectura
-                  existentes.
-                </span>
-              </span>
-            </label>
-
-            <div className="rounded-xl bg-secondary p-4 text-sm">
-              <p>
-                Estado:{" "}
-                <strong>
-                  {publicado ? "Publicado" : "Borrador"}
-                </strong>
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Verificación:{" "}
-                {esNoVerificado ? "Pendiente de confirmar" : "Verificado"}
-              </p>
+              {editingFood && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={resetFoodForm}
+                >
+                  Cancelar edición
+                </Button>
+              )}
             </div>
+          </form>
 
-            <Button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleFinish()}
-            >
-              {saving ? "Guardando…" : "Guardar y finalizar"}
-            </Button>
-          </section>
-        )}
+          <div className="space-y-2">
+            {foods.map((food) => (
+              <article
+                key={food.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">{food.nombre}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {food.vendedor || "Vendedor sin especificar"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatPrice(food.precio_cop)}
+                  </p>
+                </div>
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => editFood(food)}
+                  >
+                    Editar
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => void handleDeleteFood(food)}
+                  >
+                    Eliminar
+                  </Button>
+                </div>
+              </article>
+            ))}
+
+            {foods.length === 0 && (
+              <p className="py-5 text-center text-sm text-muted-foreground">
+                Todavía no hay productos gastronómicos registrados.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* INFORMACIÓN */}
+      {activeTab === "informacion" && (
+        <section className="space-y-4 py-2">
+          <div>
+            <h3 className="font-medium">Información complementaria</h3>
+            <p className="text-sm text-muted-foreground">
+              Contenido descriptivo que se mostrará en la información
+              pública del evento.
+            </p>
+          </div>
+
+          <TextAreaField
+            label="Resumen"
+            value={resumen}
+            onChange={setResumen}
+            maxLength={500}
+            rows={3}
+          />
+
+          <TextAreaField
+            label="Descripción completa"
+            value={descripcion}
+            onChange={setDescripcion}
+            maxLength={5000}
+            rows={7}
+          />
+
+          <Field
+            label="Honor o reconocimiento"
+            value={honor}
+            onChange={setHonor}
+            maxLength={300}
+            placeholder="Información adicional del evento"
+          />
+
+          <TextAreaField
+            label="Artistas posibles (separados por coma)"
+            value={artistasText}
+            onChange={setArtistasText}
+            rows={3}
+          />
+
           <Button
             type="button"
-            variant="outline"
-            onClick={onClose}
             disabled={saving}
+            onClick={() => {
+              setSaving(true);
+              void saveEvent()
+                .then(() => toast.success("Información actualizada"))
+                .catch((error: unknown) =>
+                  toast.error(
+                    error instanceof Error
+                      ? error.message
+                      : "No se pudo guardar la información",
+                  ),
+                )
+                .finally(() => setSaving(false));
+            }}
           >
-            Cerrar
+            {saving ? "Guardando…" : "Guardar información"}
           </Button>
+        </section>
+      )}
+
+      {/* PUBLICACIÓN */}
+      {activeTab === "publicacion" && (
+        <section className="space-y-5 py-3">
+          <div>
+            <h3 className="font-medium">Estado de publicación</h3>
+            <p className="text-sm text-muted-foreground">
+              Controla si el evento puede aparecer en el contenido público.
+            </p>
+          </div>
+
+          <label className="flex items-start gap-3 rounded-2xl border p-4">
+            <input
+              type="checkbox"
+              checked={esNoVerificado}
+              onChange={(event) =>
+                setEsNoVerificado(event.target.checked)
+              }
+              className="mt-1"
+            />
+
+            <span>
+              <span className="block text-sm font-medium">
+                Evento no verificado
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Indica que la información del evento todavía no ha sido
+                confirmada oficialmente.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-3 rounded-2xl border p-4">
+            <input
+              type="checkbox"
+              checked={publicado}
+              onChange={(event) => setPublicado(event.target.checked)}
+              className="mt-1"
+            />
+
+            <span>
+              <span className="block text-sm font-medium">
+                Publicar evento
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Permite que el evento sea visible mediante la consulta
+                pública, siempre que cumpla las condiciones de lectura
+                existentes.
+              </span>
+            </span>
+          </label>
+
+          <div className="rounded-xl bg-secondary p-4 text-sm">
+            <p>
+              Estado:{" "}
+              <strong>
+                {publicado ? "Publicado" : "Borrador"}
+              </strong>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Verificación:{" "}
+              {esNoVerificado ? "Pendiente de confirmar" : "Verificado"}
+            </p>
+          </div>
 
           <Button
             type="button"
+            disabled={saving}
             onClick={() => void handleFinish()}
-            disabled={saving}
           >
-            {saving ? "Guardando…" : "Guardar cambios"}
+            {saving ? "Guardando…" : "Guardar y finalizar"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </section>
+      )}
+
+      <DialogFooter className="flex-col gap-2 sm:flex-row">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={saving}
+        >
+          Cerrar
+        </Button>
+
+        <Button
+          type="button"
+          onClick={() => void handleFinish()}
+          disabled={saving}
+        >
+          {saving ? "Guardando…" : "Guardar cambios"}
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+    </Dialog >
   );
 }
