@@ -224,11 +224,13 @@ export function EventoEditor({
   session,
   onClose,
   onSaved,
+  onMediaChanged,
 }: {
   evento: EventoAdmin | null;
   session: SessionTokens | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  onMediaChanged?: () => Promise<void>;
 }) {
   const [activeTab, setActiveTab] = useState<EditorTab>("general");
 
@@ -676,6 +678,7 @@ export function EventoEditor({
               eventoId={eventId}
               session={session}
               media={evento?.evento_media ?? []}
+              {...(onMediaChanged ? { onChanged: onMediaChanged } : {})}
             />
           </section>
         ) : (

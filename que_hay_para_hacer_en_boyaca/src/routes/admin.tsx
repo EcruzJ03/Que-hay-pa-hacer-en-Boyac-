@@ -388,6 +388,10 @@ function Admin() {
             setCreatingEvento(false);
             await queryClient.invalidateQueries({ queryKey: ["admin-events"] });
           }}
+          onMediaChanged={async () => {
+            await queryClient.invalidateQueries({ queryKey: ["admin-events"] });
+            await queryClient.invalidateQueries({ queryKey: ["public-events"] });
+          }}
         />
       )}
     </div>
