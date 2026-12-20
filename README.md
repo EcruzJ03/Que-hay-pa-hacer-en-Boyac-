@@ -3,8 +3,8 @@
 > Plataforma turística interactiva para descubrir destinos, eventos, gastronomía, rutas y experiencias de Boyacá, Colombia.
 
 <p align="center">
-  <img src="./public/images/Jerico-login.jpeg" alt="Experiencia turística de Jericó, Boyacá" width="48%" />
-  <img src="./public/images/cienega-register.jpeg" alt="Experiencia turística de Ciénega, Boyacá" width="48%" />
+  <img src="que_hay_para_hacer_en_boyaca/public/images/Jerico-login.jpeg" alt="Experiencia turística de Jericó, Boyacá" width="48%" />
+  <img src="que_hay_para_hacer_en_boyaca/public/images/cienega-register.jpeg" alt="Experiencia turística de Ciénega, Boyacá" width="48%" />
 </p>
 
 ## Descripción
