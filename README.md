@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="que_hay_para_hacer_en_boyaca/public/images/favicon.svg" alt="¿Qué hay para hacer en boyacá? - servicio de turismo nacional" width="100%" />
+  <img src="que_hay_para_hacer_en_boyaca/public/favicon.svg" alt="¿Qué hay para hacer en boyacá? - servicio de turismo nacional" width="100%" />
 </p>
 
 
